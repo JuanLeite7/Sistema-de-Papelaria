@@ -1,5 +1,7 @@
 ﻿using Papelaria.Model;
 using Papelaria.Util;
+using Papelaria.Conexao;
+using Papelaria.DAO;
 
 namespace Papelaria.Forms;
 
@@ -24,6 +26,8 @@ public class FrmHistoricoVendas : Form
     private readonly DataGridView gridItens = new();
 
     private readonly Button btnFechar = Tema.Botao("Fechar", Tema.Neutro, 860, 668, 120, 42);
+
+    private readonly VendaDAO vendaDao = new(ConexaoMySQL.ConnectionString);
 
     public FrmHistoricoVendas()
     {
@@ -189,18 +193,7 @@ public class FrmHistoricoVendas : Form
         gridItens.ClearSelection();
     }
 
-    // =====================================================================
-    // ACESSO A DADOS PROVISÓRIO (em memória)
-    // Quando o DAO ficar pronto, trocar este método:
-    //   ConsultarVendas(cliente, inicio, fim) -> new VendaDAO().Listar(cliente, inicio, fim)
-    //     (no banco: WHERE cliente LIKE ... AND data BETWEEN ... ORDER BY data DESC)
-    //   Os itens de cada venda (venda.Itens) devem vir do JOIN com ItensVenda.
-    // =====================================================================
-    private static List<Venda> ConsultarVendas(string cliente, DateTime? inicio, DateTime? fim)
-        => FrmNovaVenda.ListarVendas()
-            .Where(v => (string.IsNullOrEmpty(cliente)
-                            || v.ClienteNome.Contains(cliente, StringComparison.OrdinalIgnoreCase))
-                     && (inicio == null || v.Data.Date >= inicio.Value)
-                     && (fim == null || v.Data.Date <= fim.Value))
-            .ToList();
+
+    private List<Venda> ConsultarVendas(string cliente, DateTime? inicio, DateTime? fim)
+     => vendaDao.Listar(cliente, inicio, fim);
 }

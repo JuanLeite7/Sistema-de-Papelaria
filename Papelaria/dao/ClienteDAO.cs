@@ -148,29 +148,36 @@ namespace Papelaria.DAO
             }
             catch (MySqlException ex)
             {
+                if (ex.Number == 1451)
+                    throw new Exception("Este cliente possui vendas registradas e não pode ser excluído.", ex);
                 throw new Exception("Erro ao excluir cliente: " + ex.Message, ex);
             }
         }
 
-        // LISTAR TODOS OS CLIENTES
-        public List<Cliente> ListarTodos()
+        // LISTAR CLIENTES (filtro opcional por nome ou CPF)
+        public List<Cliente> ListarClientes(string filtro = "")
         {
             List<Cliente> clientes = new List<Cliente>();
 
             string sql = @"
-                SELECT id_cliente, nome, cpf, telefone, email, endereco
-                FROM Clientes
-                ORDER BY nome";
+        SELECT id_cliente, nome, cpf, telefone, email, endereco
+        FROM Clientes
+        WHERE @filtro = ''
+           OR nome LIKE @like
+           OR cpf LIKE @like
+        ORDER BY nome";
 
             try
             {
-                using (MySqlConnection conexao =
-                    new MySqlConnection(_connectionString))
-                using (MySqlCommand comando =
-                    new MySqlCommand(sql, conexao))
+                using (MySqlConnection conexao = new MySqlConnection(_connectionString))
+                using (MySqlCommand comando = new MySqlCommand(sql, conexao))
                 {
-                    conexao.Open();
+                    filtro = filtro?.Trim() ?? "";
 
+                    comando.Parameters.Add("@filtro", MySqlDbType.VarChar).Value = filtro;
+                    comando.Parameters.Add("@like", MySqlDbType.VarChar).Value = "%" + filtro + "%";
+
+                    conexao.Open();
                     using (MySqlDataReader reader = comando.ExecuteReader())
                     {
                         while (reader.Read())
@@ -196,6 +203,8 @@ namespace Papelaria.DAO
             }
             catch (MySqlException ex)
             {
+                if (ex.Number == 1062)
+                    throw new Exception("Já existe um cliente cadastrado com este CPF.", ex);
                 throw new Exception("Erro ao listar clientes: " + ex.Message, ex);
             }
         }

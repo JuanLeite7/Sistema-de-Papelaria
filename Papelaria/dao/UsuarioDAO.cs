@@ -256,24 +256,30 @@ namespace Papelaria.DAO
             }
         }
 
-        // LISTAR TODOS OS USUÁRIOS
-        public List<Usuario> ListarTodos()
+        // LISTAR TODOS USUÁRIOS (filtro opcional por nome ou login)
+        public List<Usuario> ListarTodos(string filtro = "")
         {
             List<Usuario> usuarios = new List<Usuario>();
+            filtro = filtro?.Trim() ?? "";
 
             string sql = @"
-                SELECT id_usuario, nome, email, tipo, status
-                FROM Usuarios
-                ORDER BY nome";
+        SELECT id_usuario, nome, email, tipo, status
+        FROM Usuarios
+        WHERE @filtro = ''
+           OR nome LIKE @like
+           OR email LIKE @like
+        ORDER BY nome";
 
             try
             {
-                using (MySqlConnection conexao =
-                    new MySqlConnection(_connectionString))
-                using (MySqlCommand comando =
-                    new MySqlCommand(sql, conexao))
+                using (MySqlConnection conexao = new MySqlConnection(_connectionString))
+                using (MySqlCommand comando = new MySqlCommand(sql, conexao))
                 {
+                    comando.Parameters.Add("@filtro", MySqlDbType.VarChar).Value = filtro;
+                    comando.Parameters.Add("@like", MySqlDbType.VarChar).Value = "%" + filtro + "%";
+
                     conexao.Open();
+                   
 
                     using (MySqlDataReader reader = comando.ExecuteReader())
                     {
@@ -343,6 +349,7 @@ namespace Papelaria.DAO
             }
             catch (MySqlException ex)
             {
+                if (ex.Number == 1062) throw new Exception("Já existe um usuário com este login.", ex);
                 throw new Exception("Erro ao buscar usuário: " + ex.Message, ex);
             }
         }

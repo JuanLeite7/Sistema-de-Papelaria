@@ -99,7 +99,11 @@ public class FrmLogin : Form
         return;
     }
 
-    Hide();
+        Sessao.UsuarioId = usuario.Id;       // id vindo do banco
+        Sessao.UsuarioNome = usuario.Nome;
+        new FrmPrincipal(usuario.Nome).Show();
+
+        Hide();
     var principal = new FrmPrincipal(usuario.Nome); // ou passe o objeto usuario inteiro
     principal.FormClosed += (_, _) => Close();
     principal.Show();

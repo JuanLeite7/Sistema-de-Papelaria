@@ -1,5 +1,7 @@
 ﻿using Papelaria.Model;
 using Papelaria.Util;
+using Papelaria.Conexao;
+using Papelaria.DAO;
 
 namespace Papelaria.Forms;
 
@@ -20,6 +22,8 @@ public class FrmUsuarios : Form
     private readonly Button btnSalvar = Tema.Botao("Salvar", Tema.Sucesso, 135, 165);
     private readonly Button btnExcluir = Tema.Botao("Excluir", Tema.Perigo, 255, 165);
     private readonly Button btnFechar = Tema.Botao("Fechar", Tema.Neutro, 735, 165);
+
+    private readonly UsuarioDAO dao = new(ConexaoMySQL.ConnectionString);
 
     private Usuario? usuarioAtual; // null = cadastrando um novo
 
@@ -60,7 +64,7 @@ public class FrmUsuarios : Form
         var cardForm = Tema.Cartao(20, 425, 860, 220);
         cardForm.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
 
-        cmbPerfil.Items.AddRange(new object[] { "Administrador", "Vendedor" });
+        cmbPerfil.Items.AddRange(new object[] { "Administrador", "Vendedor", "Estoquista" });
 
         cardForm.Controls.Add(Tema.Rotulo("Nome *", 15, 15));
         cardForm.Controls.Add(Tema.Rotulo("Login *", 410, 15));
@@ -101,7 +105,7 @@ public class FrmUsuarios : Form
         try
         {
             grid.AutoGenerateColumns = true;
-            grid.DataSource = null;
+            grid.DataSource = dao.ListarTodos(txtPesquisa.Text.Trim());
             grid.DataSource = ListarUsuarios(txtPesquisa.Text.Trim());
 
             // Ajustes só se a coluna existir
@@ -214,7 +218,8 @@ public class FrmUsuarios : Form
             u.Ativo = chkAtivo.Checked;
             if (!string.IsNullOrEmpty(txtSenha.Text)) u.Senha = txtSenha.Text; // só troca se digitou
 
-            SalvarUsuario(u);
+            if (u.Id == 0) dao.Inserir(u);
+            else dao.Atualizar(u);
 
             MessageBox.Show("Usuário salvo com sucesso!", "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
             CarregarGrid();
@@ -222,7 +227,7 @@ public class FrmUsuarios : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Erro ao salvar: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -230,30 +235,23 @@ public class FrmUsuarios : Form
     {
         if (usuarioAtual == null) return;
 
-        var resp = MessageBox.Show($"Excluir o usuário '{usuarioAtual.Nome}'?", "Confirmação",
-            MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        var resp = MessageBox.Show($"Desativar o usuário '{usuarioAtual.Nome}'?", "Confirmação",
+     MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (resp != DialogResult.Yes) return;
 
         try
         {
-            ExcluirUsuario(usuarioAtual.Id);
+            dao.Excluir(usuarioAtual.Id);
             CarregarGrid();
             LimparCampos();
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Erro ao excluir: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
-    // =====================================================================
-    // ACESSO A DADOS PROVISÓRIO (em memória)
-    // Quando o DAO ficar pronto, trocar estes 3 métodos:
-    //   ListarUsuarios(filtro) -> new UsuarioDAO().Listar(filtro)
-    //   SalvarUsuario(u)       -> new UsuarioDAO().Salvar(u)  (insert ou update, senha com hash)
-    //   ExcluirUsuario(id)     -> new UsuarioDAO().Excluir(id)
-    // Login repetido: no banco, o ideal é um UNIQUE na coluna login.
-    // =====================================================================
+  
     private static readonly List<Usuario> bancoFake = new();
     private static int proximoId = 1;
 
