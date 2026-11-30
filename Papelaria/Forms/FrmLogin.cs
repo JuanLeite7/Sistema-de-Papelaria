@@ -113,4 +113,5 @@ public class FrmLogin : Form
         Hide();
         principal.Show();
     }
+}
 

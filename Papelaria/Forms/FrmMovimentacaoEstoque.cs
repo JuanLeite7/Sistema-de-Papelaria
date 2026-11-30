@@ -12,7 +12,7 @@ public class FrmMovimentacaoEstoque : Form
     // ---------- CONTROLES ----------
     private readonly ComboBox cmbProduto = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly NumericUpDown nudQtd = new() { Minimum = 1, Maximum = 999999, Value = 1 };
-    private readonly TextBox txtMotivo = new() { MaxLength = 150, PlaceholderText = "Ex: compra do fornecedor, ajuste, perda..." };
+    private readonly TextBox txtMotivo = new() { MaxLength = 150 };
     private readonly Label lblEstoque = new()
     {
         Text = "-",
@@ -33,6 +33,10 @@ public class FrmMovimentacaoEstoque : Form
     public FrmMovimentacaoEstoque(string tipo = "Entrada")
     {
         this.tipo = tipo;
+
+        txtMotivo.PlaceholderText = tipo == "Entrada"
+        ? "Ex: compra do fornecedor, devolução de cliente..."
+        : "Ex: perda, quebra, uso interno, ajuste...";
 
         Text = tipo == "Entrada" ? "Entrada de Estoque" : "Saída de Estoque";
         btnRegistrar.Text = tipo == "Entrada" ? "Registrar entrada" : "Registrar saída";
