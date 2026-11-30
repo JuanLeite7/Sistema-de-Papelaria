@@ -222,7 +222,7 @@ public class FrmPrincipal : Form
         // TODO: trocar valores fixos por consultas do DAO
         var cards = new FlowLayoutPanel { Location = new Point(30, 110), Size = new Size(1040, 120) };
         cards.Controls.Add(Tema.CartaoIndicador("Produtos cadastrados", "0", Tema.Primaria));
-        cards.Controls.Add(Tema.CartaoIndicador("Estoque baixo", "0", Tema.Perigo));
+        cards.Controls.Add(Tema.CartaoIndicador("Consultar estoque", "0", Tema.Perigo));
         cards.Controls.Add(Tema.CartaoIndicador("Vendas hoje", "0", Tema.Sucesso));
         cards.Controls.Add(Tema.CartaoIndicador("Faturamento hoje", "R$ 0,00", Tema.Alerta));
         pagina.Controls.Add(cards);
