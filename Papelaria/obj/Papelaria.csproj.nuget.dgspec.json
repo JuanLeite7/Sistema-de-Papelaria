@@ -1,24 +1,20 @@
 {
   "format": 1,
   "restore": {
-    "G:\\Documentos\\Ciencia da computacao\\Programação visual\\github\\Papelaria\\Papelaria.csproj": {}
+    "C:\\Users\\juanc\\Sistema-de-Papelaria-alana\\Papelaria\\Papelaria.csproj": {}
   },
   "projects": {
-    "G:\\Documentos\\Ciencia da computacao\\Programação visual\\github\\Papelaria\\Papelaria.csproj": {
+    "C:\\Users\\juanc\\Sistema-de-Papelaria-alana\\Papelaria\\Papelaria.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "G:\\Documentos\\Ciencia da computacao\\Programação visual\\github\\Papelaria\\Papelaria.csproj",
+        "projectUniqueName": "C:\\Users\\juanc\\Sistema-de-Papelaria-alana\\Papelaria\\Papelaria.csproj",
         "projectName": "Papelaria",
-        "projectPath": "G:\\Documentos\\Ciencia da computacao\\Programação visual\\github\\Papelaria\\Papelaria.csproj",
-        "packagesPath": "C:\\Users\\lanin\\.nuget\\packages\\",
-        "outputPath": "G:\\Documentos\\Ciencia da computacao\\Programação visual\\github\\Papelaria\\obj\\",
+        "projectPath": "C:\\Users\\juanc\\Sistema-de-Papelaria-alana\\Papelaria\\Papelaria.csproj",
+        "packagesPath": "C:\\Users\\juanc\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\juanc\\Sistema-de-Papelaria-alana\\Papelaria\\obj\\",
         "projectStyle": "PackageReference",
-        "fallbackFolders": [
-          "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
-        ],
         "configFilePaths": [
-          "C:\\Users\\lanin\\AppData\\Roaming\\NuGet\\NuGet.Config",
-          "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
+          "C:\\Users\\juanc\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
         "originalTargetFrameworks": [
@@ -45,13 +41,17 @@
           "auditLevel": "low",
           "auditMode": "all"
         },
-        "SdkAnalysisLevel": "10.0.400"
+        "SdkAnalysisLevel": "11.0.100"
       },
       "frameworks": {
         "net10.0-windows": {
           "framework": "net10.0-windows7.0",
           "targetAlias": "net10.0-windows",
           "dependencies": {
+            "MySql.Data": {
+              "target": "Package",
+              "version": "[26.10.0, )"
+            },
             "MySqlConnector": {
               "target": "Package",
               "version": "[3.0.0, )"
@@ -76,7 +76,7 @@
               "privateAssets": "none"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.401/PortableRuntimeIdentifierGraph.json",
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\11.0.100/PortableRuntimeIdentifierGraph.json",
           "packagesToPrune": {
             "Microsoft.CSharp": "(,4.7.32767]",
             "Microsoft.VisualBasic": "(,10.4.32767]",

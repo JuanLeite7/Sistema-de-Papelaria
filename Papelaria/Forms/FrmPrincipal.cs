@@ -137,9 +137,10 @@ public class FrmPrincipal : Form
         ("Relatório", Tema.Primaria, () => EmConstrucao("Relatório de Vendas"))));
 
     private void MostrarEstoque() => Navegar(MontarPagina(
-        Icone.Estoque, "Estoque", "Controle entradas, saídas e produtos acabando.",
-        ("Movimentação", Tema.Primaria, () => new FrmMovimentacaoEstoque().ShowDialog()),
-        ("Estoque baixo", Tema.Perigo, () => new FrmEstoqueBaixo().ShowDialog())));
+        Icone.Estoque, "Estoque", "Controle entradas, saídas e consulte o estoque.",
+        ("Entrada", Tema.Sucesso, () => new FrmMovimentacaoEstoque("Entrada").ShowDialog()),
+        ("Saída", Tema.Perigo, () => new FrmMovimentacaoEstoque("Saída").ShowDialog()),
+        ("Consultar estoque", Tema.Primaria, () => new FrmConsultaEstoque().ShowDialog())));
 
     private void MostrarCadastro() => Navegar(MontarPagina(
         Icone.Cadastro, "Cadastro", "Gerencie clientes, produtos e demais registros.",

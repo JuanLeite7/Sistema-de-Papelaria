@@ -30,3 +30,20 @@ G:\Documentos\Ciencia da computacao\Programação visual\github\Papelaria\obj\De
 G:\Documentos\Ciencia da computacao\Programação visual\github\Papelaria\obj\Debug\net10.0-windows\Papelaria.dll
 G:\Documentos\Ciencia da computacao\Programação visual\github\Papelaria\obj\Debug\net10.0-windows\refint\Papelaria.dll
 G:\Documentos\Ciencia da computacao\Programação visual\github\Papelaria\obj\Debug\net10.0-windows\Papelaria.pdb
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.dll
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\refint\Papelaria.dll
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.pdb
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.csproj.AssemblyReference.cache
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.Forms.FrmCategorias.resources
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.Forms.FrmClientes.resources
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.Forms.FrmFornecedores.resources
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.Forms.FrmHistoricoVendas.resources
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.Forms.FrmNovaVenda.resources
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.Forms.FrmPrincipal.resources
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.Forms.FrmProdutos.resources
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.Forms.FrmUsuarios.resources
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.csproj.GenerateResource.cache
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.AssemblyInfoInputs.cache
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.AssemblyInfo.cs
+C:\Users\juanc\Sistema-de-Papelaria-alana\Papelaria\obj\Debug\net10.0-windows\Papelaria.csproj.CoreCompileInputs.cache
