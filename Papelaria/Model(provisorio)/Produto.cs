@@ -9,5 +9,8 @@ public class Produto
     public decimal Preco { get; set; }
     public int Estoque { get; set; }
     public int EstoqueMinimo { get; set; }
+    public string Descricao { get; set; } = "";
+    public string CodigoBarras { get; set; }
+
     public override string ToString() => Nome;
 }
