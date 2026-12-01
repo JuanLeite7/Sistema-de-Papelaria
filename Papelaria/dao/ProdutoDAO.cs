@@ -1,4 +1,5 @@
-﻿using MySqlConnector;
+﻿
+using MySqlConnector;
 using Papelaria.Model;
 
 namespace Papelaria.DAO
@@ -12,14 +13,32 @@ namespace Papelaria.DAO
             _connectionString = connectionString;
         }
 
+        // TRATAR CAMPOS OPCIONAIS
+        private static object ValorTexto(string valor)
+        {
+            return string.IsNullOrWhiteSpace(valor)
+                ? DBNull.Value
+                : valor.Trim();
+        }
+
+        private static string LerTexto(
+            MySqlDataReader reader, string coluna)
+        {
+            int indice = reader.GetOrdinal(coluna);
+
+            return reader.IsDBNull(indice)
+                ? ""
+                : reader.GetString(indice);
+        }
+
         // INSERIR PRODUTO COM ESTOQUE INICIAL
         public void Inserir(Produto produto)
         {
             string sqlProduto = @"
                 INSERT INTO Produtos
-                (id_categoria, nome, preco_venda, status)
+                (id_categoria, nome, descricao, codigo_barras, preco_venda, status)
                 VALUES
-                (@categoria, @nome, @preco, TRUE)";
+                (@categoria, @nome, @descricao, @codigo, @preco, TRUE)";
 
             string sqlEstoque = @"
                 INSERT INTO Estoque
@@ -45,6 +64,12 @@ namespace Papelaria.DAO
 
                         comando.Parameters.Add("@nome", MySqlDbType.VarChar)
                             .Value = produto.Nome;
+
+                        comando.Parameters.Add("@descricao", MySqlDbType.VarChar)
+                            .Value = ValorTexto(produto.Descricao);
+
+                        comando.Parameters.Add("@codigo", MySqlDbType.VarChar)
+                            .Value = ValorTexto(produto.CodigoBarras);
 
                         comando.Parameters.Add("@preco", MySqlDbType.Decimal)
                             .Value = produto.Preco;
@@ -102,6 +127,8 @@ namespace Papelaria.DAO
                 UPDATE Produtos SET
                     id_categoria = @categoria,
                     nome = @nome,
+                    descricao = @descricao,
+                    codigo_barras = @codigo,
                     preco_venda = @preco
                 WHERE id_produto = @id";
 
@@ -125,6 +152,12 @@ namespace Papelaria.DAO
 
                         comando.Parameters.Add("@nome", MySqlDbType.VarChar)
                             .Value = produto.Nome;
+
+                        comando.Parameters.Add("@descricao", MySqlDbType.VarChar)
+                            .Value = ValorTexto(produto.Descricao);
+
+                        comando.Parameters.Add("@codigo", MySqlDbType.VarChar)
+                            .Value = ValorTexto(produto.CodigoBarras);
 
                         comando.Parameters.Add("@preco", MySqlDbType.Decimal)
                             .Value = produto.Preco;
@@ -252,6 +285,8 @@ namespace Papelaria.DAO
                 SELECT
                     p.id_produto,
                     p.nome,
+                    p.descricao,
+                    p.codigo_barras,
                     p.id_categoria,
                     c.nome AS categoria_nome,
                     p.preco_venda,
@@ -290,6 +325,8 @@ namespace Papelaria.DAO
                             {
                                 Id = reader.GetInt32("id_produto"),
                                 Nome = reader.GetString("nome"),
+                                Descricao = LerTexto(reader, "descricao"),
+                                CodigoBarras = LerTexto(reader, "codigo_barras"),
                                 CategoriaId = reader.GetInt32("id_categoria"),
                                 CategoriaNome = reader.GetString("categoria_nome"),
                                 Preco = reader.GetDecimal("preco_venda"),
@@ -318,6 +355,8 @@ namespace Papelaria.DAO
                 SELECT
                     p.id_produto,
                     p.nome,
+                    p.descricao,
+                    p.codigo_barras,
                     p.id_categoria,
                     c.nome AS categoria_nome,
                     p.preco_venda,
@@ -348,6 +387,8 @@ namespace Papelaria.DAO
                             {
                                 Id = reader.GetInt32("id_produto"),
                                 Nome = reader.GetString("nome"),
+                                Descricao = LerTexto(reader, "descricao"),
+                                CodigoBarras = LerTexto(reader, "codigo_barras"),
                                 CategoriaId = reader.GetInt32("id_categoria"),
                                 CategoriaNome = reader.GetString("categoria_nome"),
                                 Preco = reader.GetDecimal("preco_venda"),
@@ -374,6 +415,8 @@ namespace Papelaria.DAO
                 SELECT
                     p.id_produto,
                     p.nome,
+                    p.descricao,
+                    p.codigo_barras,
                     p.id_categoria,
                     c.nome AS categoria_nome,
                     p.preco_venda,
@@ -406,6 +449,8 @@ namespace Papelaria.DAO
                             {
                                 Id = reader.GetInt32("id_produto"),
                                 Nome = reader.GetString("nome"),
+                                Descricao = LerTexto(reader, "descricao"),
+                                CodigoBarras = LerTexto(reader, "codigo_barras"),
                                 CategoriaId = reader.GetInt32("id_categoria"),
                                 CategoriaNome = reader.GetString("categoria_nome"),
                                 Preco = reader.GetDecimal("preco_venda"),

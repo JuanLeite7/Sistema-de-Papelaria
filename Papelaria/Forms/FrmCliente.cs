@@ -1,5 +1,7 @@
 ﻿using Papelaria.Model;
 using Papelaria.Util;
+using Papelaria.Conexao;
+using Papelaria.DAO;
 
 namespace Papelaria.Forms;
 
@@ -19,6 +21,8 @@ public class FrmClientes : Form
     private readonly Button btnSalvar = Tema.Botao("Salvar", Tema.Sucesso, 135, 165);
     private readonly Button btnExcluir = Tema.Botao("Excluir", Tema.Perigo, 255, 165);
     private readonly Button btnFechar = Tema.Botao("Fechar", Tema.Neutro, 735, 165);
+
+    private readonly ClienteDAO dao = new(ConexaoMySQL.ConnectionString);
 
     private Cliente? clienteAtual; // null = cadastrando um novo
 
@@ -96,7 +100,7 @@ public class FrmClientes : Form
         try
         {
             grid.AutoGenerateColumns = true;
-            grid.DataSource = null;
+            grid.DataSource = dao.ListarClientes(txtPesquisa.Text.Trim());
             grid.DataSource = ListarClientes(txtPesquisa.Text.Trim());
 
             // Ajustes só se a coluna existir
@@ -181,7 +185,8 @@ public class FrmClientes : Form
             c.Email = txtEmail.Text.Trim();
             c.Endereco = txtEndereco.Text.Trim();
 
-            SalvarCliente(c);
+            if (c.Id == 0) dao.Inserir(c);
+            else dao.Atualizar(c);
 
             MessageBox.Show("Cliente salvo com sucesso!", "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
             CarregarGrid();
@@ -189,7 +194,7 @@ public class FrmClientes : Form
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Erro ao salvar: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
@@ -203,23 +208,17 @@ public class FrmClientes : Form
 
         try
         {
-            ExcluirCliente(clienteAtual.Id);
+            dao.Excluir(clienteAtual.Id);
             CarregarGrid();
             LimparCampos();
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Erro ao excluir: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
-    // =====================================================================
-    // ACESSO A DADOS PROVISÓRIO (em memória)
-    // Quando o DAO ficar pronto, só estes 3 métodos precisam ser trocados:
-    //   ListarClientes(filtro)  -> new ClienteDAO().Listar(filtro)
-    //   SalvarCliente(c)        -> new ClienteDAO().Salvar(c)  (insert ou update)
-    //   ExcluirCliente(id)      -> new ClienteDAO().Excluir(id)
-    // =====================================================================
+ 
     private static readonly List<Cliente> bancoFake = new();
     private static int proximoId = 1;
 
