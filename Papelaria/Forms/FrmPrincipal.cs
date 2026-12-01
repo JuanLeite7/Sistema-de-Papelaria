@@ -137,9 +137,10 @@ public class FrmPrincipal : Form
         ("Relatório", Tema.Primaria, () => EmConstrucao("Relatório de Vendas"))));
 
     private void MostrarEstoque() => Navegar(MontarPagina(
-        Icone.Estoque, "Estoque", "Controle entradas, saídas e produtos acabando.",
-        ("Movimentação", Tema.Primaria, () => new FrmMovimentacaoEstoque().ShowDialog()),
-        ("Estoque baixo", Tema.Perigo, () => new FrmEstoqueBaixo().ShowDialog())));
+        Icone.Estoque, "Estoque", "Controle entradas, saídas e verifique o estoque.",
+        ("Entrada", Tema.Sucesso, () => new FrmMovimentacaoEstoque("Entrada").ShowDialog()),
+        ("Saída", Tema.Perigo, () => new FrmMovimentacaoEstoque("Saída").ShowDialog()),
+        ("Consulta Estoque", Tema.Alerta, () => new FrmConsultaEstoque().ShowDialog())));
 
     private void MostrarCadastro() => Navegar(MontarPagina(
         Icone.Cadastro, "Cadastro", "Gerencie clientes, produtos e demais registros.",
@@ -221,7 +222,7 @@ public class FrmPrincipal : Form
         // TODO: trocar valores fixos por consultas do DAO
         var cards = new FlowLayoutPanel { Location = new Point(30, 110), Size = new Size(1040, 120) };
         cards.Controls.Add(Tema.CartaoIndicador("Produtos cadastrados", "0", Tema.Primaria));
-        cards.Controls.Add(Tema.CartaoIndicador("Estoque baixo", "0", Tema.Perigo));
+        cards.Controls.Add(Tema.CartaoIndicador("Consultar estoque", "0", Tema.Perigo));
         cards.Controls.Add(Tema.CartaoIndicador("Vendas hoje", "0", Tema.Sucesso));
         cards.Controls.Add(Tema.CartaoIndicador("Faturamento hoje", "R$ 0,00", Tema.Alerta));
         pagina.Controls.Add(cards);

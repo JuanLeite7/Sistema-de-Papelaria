@@ -131,14 +131,28 @@ public class FrmProdutos : Form
             AnchorStyles.Right |
             AnchorStyles.Bottom;
 
-        Tema.Campo(txtPesquisa, 15, 15, 340);
+        // RÓTULOS DA PESQUISA E CATEGORIA
 
-        Tema.Posicionar(cmbFiltroCategoria, 370, 15, 240);
+        cardLista.Controls.Add(
+            Tema.Rotulo("Pesquisar por nome do produto", 15, 6)
+        );
+
+        cardLista.Controls.Add(
+            Tema.Rotulo("Categoria", 370, 6)
+        );
+
+        // CAMPOS DE FILTRO
+
+        Tema.Campo(txtPesquisa, 15, 26, 340);
+
+        Tema.Posicionar(cmbFiltroCategoria, 370, 26, 240);
+
+        // GRID
 
         Tema.EstilizarGrid(grid);
 
-        grid.Location = new Point(15, 55);
-        grid.Size = new Size(830, 250);
+        grid.Location = new Point(15, 62);
+        grid.Size = new Size(830, 243);
 
         grid.Anchor =
             AnchorStyles.Top |
@@ -146,11 +160,13 @@ public class FrmProdutos : Form
             AnchorStyles.Right |
             AnchorStyles.Bottom;
 
+        // AVISO DE ESTOQUE
+
         cardLista.Controls.Add(
             Tema.Rotulo(
                 "Em vermelho: estoque abaixo do mínimo",
                 625,
-                19
+                30
             )
         );
 
@@ -428,17 +444,13 @@ public class FrmProdutos : Form
             var p = produtoAtual ?? new Produto();
 
             p.Nome = txtNome.Text.Trim();
-
             p.Descricao = txtDescricao.Text.Trim();
-
             p.CodigoBarras = txtCodigoBarras.Text.Trim();
 
             p.CategoriaId = cat.Id;
-
             p.CategoriaNome = cat.Nome;
 
             p.Preco = nudPreco.Value;
-
             p.EstoqueMinimo = (int)nudEstoqueMin.Value;
 
             if (produtoAtual == null)
@@ -512,7 +524,8 @@ public class FrmProdutos : Form
     }
 
     internal static List<Produto> ListarProdutos(
-        string filtro, int categoriaId)
+        string filtro,
+        int categoriaId)
     {
         var dao = new ProdutoDAO(ConexaoMySQL.ConnectionString);
 
@@ -522,13 +535,9 @@ public class FrmProdutos : Form
     private void SalvarProduto(Produto produto)
     {
         if (produto.Id == 0)
-        {
             dao.Inserir(produto);
-        }
         else
-        {
             dao.Atualizar(produto);
-        }
     }
 
     private void ExcluirProduto(int id)

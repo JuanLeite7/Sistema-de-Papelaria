@@ -1,15 +1,18 @@
-﻿using Papelaria.Model;
+﻿using Papelaria.Conexao;
+using Papelaria.DAO;
+using Papelaria.Model;
 using Papelaria.Util;
 
 namespace Papelaria.Forms;
 
 public class FrmMovimentacaoEstoque : Form
 {
+    private readonly string tipo; // "Entrada" ou "Saída"
+
     // ---------- CONTROLES ----------
     private readonly ComboBox cmbProduto = new() { DropDownStyle = ComboBoxStyle.DropDownList };
-    private readonly ComboBox cmbTipo = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly NumericUpDown nudQtd = new() { Minimum = 1, Maximum = 999999, Value = 1 };
-    private readonly TextBox txtMotivo = new() { MaxLength = 150, PlaceholderText = "Ex: compra do fornecedor, ajuste, perda..." };
+    private readonly TextBox txtMotivo = new() { MaxLength = 150 };
     private readonly Label lblEstoque = new()
     {
         Text = "-",
@@ -21,15 +24,22 @@ public class FrmMovimentacaoEstoque : Form
     private readonly ComboBox cmbFiltro = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly DataGridView grid = new();
 
-    private readonly Button btnRegistrar = Tema.Botao("Registrar", Tema.Sucesso, 15, 155, 130);
-    private readonly Button btnLimpar = Tema.Botao("Limpar", Tema.Primaria, 155, 155);
+    private readonly Button btnRegistrar = Tema.Botao("Registrar", Tema.Sucesso, 15, 155, 170);
+    private readonly Button btnLimpar = Tema.Botao("Limpar", Tema.Primaria, 195, 155);
     private readonly Button btnFechar = Tema.Botao("Fechar", Tema.Neutro, 735, 155);
 
     private List<Produto> produtos = new();
 
-    public FrmMovimentacaoEstoque()
+    public FrmMovimentacaoEstoque(string tipo = "Entrada")
     {
-        Text = "Movimentação de Estoque";
+        this.tipo = tipo;
+
+        txtMotivo.PlaceholderText = tipo == "Entrada"
+        ? "Ex: compra do fornecedor, devolução de cliente..."
+        : "Ex: perda, quebra, uso interno, ajuste...";
+
+        Text = tipo == "Entrada" ? "Entrada de Estoque" : "Saída de Estoque";
+        btnRegistrar.Text = tipo == "Entrada" ? "Registrar entrada" : "Registrar saída";
         Font = Tema.Fonte;
         BackColor = Tema.Fundo;
         ClientSize = new Size(900, 660);
@@ -57,31 +67,29 @@ public class FrmMovimentacaoEstoque : Form
     // ---------- MONTAGEM DA TELA ----------
     private void MontarTela()
     {
-        Controls.Add(Tema.Cabecalho("Movimentação de Estoque", "Registre entradas e saídas de produtos"));
+        Controls.Add(Tema.Cabecalho(
+            tipo == "Entrada" ? "Entrada de Estoque" : "Saída de Estoque",
+            tipo == "Entrada" ? "Registre a chegada de produtos" : "Registre a retirada de produtos"));
 
-        // Cartão do formulário (nova movimentação)
+        // Cartão do formulário
         var cardForm = Tema.Cartao(20, 92, 860, 205);
 
-        cmbTipo.Items.AddRange(new object[] { "Entrada", "Saída" });
-
         cardForm.Controls.Add(Tema.Rotulo("Produto *", 15, 15));
-        cardForm.Controls.Add(Tema.Rotulo("Tipo *", 410, 15));
-        cardForm.Controls.Add(Tema.Rotulo("Quantidade *", 595, 15));
+        cardForm.Controls.Add(Tema.Rotulo("Quantidade *", 410, 15));
+        cardForm.Controls.Add(Tema.Rotulo("Estoque atual do produto", 595, 15));
         cardForm.Controls.Add(Tema.Rotulo("Motivo", 15, 78));
-        cardForm.Controls.Add(Tema.Rotulo("Estoque atual do produto", 410, 78));
         cardForm.Controls.Add(Tema.Rotulo("* campos obrigatórios", 15, 132));
 
         Tema.Posicionar(cmbProduto, 15, 38, 380);
-        Tema.Posicionar(cmbTipo, 410, 38, 170);
-        Tema.Posicionar(nudQtd, 595, 38, 250);
-        Tema.Campo(txtMotivo, 15, 101, 380);
-        lblEstoque.Location = new Point(410, 98);
+        Tema.Posicionar(nudQtd, 410, 38, 170);
+        lblEstoque.Location = new Point(595, 35);
+        Tema.Campo(txtMotivo, 15, 101, 830);
 
         btnFechar.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 
         cardForm.Controls.AddRange(new Control[]
         {
-            cmbProduto, cmbTipo, nudQtd, txtMotivo, lblEstoque,
+            cmbProduto, nudQtd, txtMotivo, lblEstoque,
             btnRegistrar, btnLimpar, btnFechar
         });
         Controls.Add(cardForm);
@@ -92,7 +100,7 @@ public class FrmMovimentacaoEstoque : Form
 
         var lblHist = new Label
         {
-            Text = "Histórico de movimentações",
+            Text = tipo == "Entrada" ? "Histórico de entradas" : "Histórico de saídas",
             Font = Tema.FonteNegrito,
             ForeColor = Tema.Texto,
             Location = new Point(15, 18),
@@ -129,7 +137,6 @@ public class FrmMovimentacaoEstoque : Form
             grid.DataSource = null;
             grid.DataSource = ListarMovimentacoes(produtoId);
 
-            // Ajustes só se a coluna existir
             if (grid.Columns["Id"] is { } colId)
             {
                 colId.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
@@ -175,7 +182,6 @@ public class FrmMovimentacaoEstoque : Form
     private void LimparCampos()
     {
         cmbProduto.SelectedIndex = -1;
-        cmbTipo.SelectedIndex = -1;
         nudQtd.Value = 1;
         txtMotivo.Clear();
         cmbProduto.Focus();
@@ -186,11 +192,6 @@ public class FrmMovimentacaoEstoque : Form
         if (cmbProduto.SelectedItem is not Produto produto)
         {
             Aviso("Selecione o produto.", cmbProduto);
-            return false;
-        }
-        if (cmbTipo.SelectedItem is not string tipo)
-        {
-            Aviso("Selecione o tipo da movimentação (Entrada ou Saída).", cmbTipo);
             return false;
         }
         if (nudQtd.Value <= 0)
@@ -224,7 +225,7 @@ public class FrmMovimentacaoEstoque : Form
             {
                 ProdutoId = produto.Id,
                 ProdutoNome = produto.Nome,
-                Tipo = (string)cmbTipo.SelectedItem!,
+                Tipo = tipo,
                 Quantidade = (int)nudQtd.Value,
                 Motivo = txtMotivo.Text.Trim(),
                 Data = DateTime.Now
@@ -232,7 +233,9 @@ public class FrmMovimentacaoEstoque : Form
 
             RegistrarMovimentacao(mov, produto);
 
-            MessageBox.Show("Movimentação registrada com sucesso!", "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(
+                tipo == "Entrada" ? "Entrada registrada com sucesso!" : "Saída registrada com sucesso!",
+                "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
             CarregarGrid();
             LimparCampos();
         }
@@ -243,29 +246,34 @@ public class FrmMovimentacaoEstoque : Form
     }
 
     // =====================================================================
-    // ACESSO A DADOS PROVISÓRIO (em memória)
-    // Quando o DAO ficar pronto, trocar estes métodos:
-    //   ListarProdutos()                  -> new ProdutoDAO().Listar("", 0)
-    //   ListarMovimentacoes(produtoId)    -> new MovimentacaoDAO().Listar(produtoId)
-    //   RegistrarMovimentacao(mov, prod)  -> new MovimentacaoDAO().Registrar(mov)
-    //     IMPORTANTE: no banco, o Registrar deve gravar a movimentação E
-    //     atualizar o estoque do produto na MESMA TRANSAÇÃO (ou nada é gravado).
+    // O saldo do estoque é gravado no banco (EstoqueDAO).
+    // O HISTÓRICO ainda é provisório (em memória): não existe tabela de
+    // movimentações no papelaria_db.sql. Quando o grupo criar, trocar:
+    //   ListarMovimentacoes(produtoId) -> new MovimentacaoDAO().Listar(produtoId, tipo)
+    //   e o bancoFake.Add(mov) dentro de RegistrarMovimentacao.
     // =====================================================================
     private static readonly List<MovimentacaoEstoque> bancoFake = new();
     private static int proximoId = 1;
 
     private static List<Produto> ListarProdutos() => FrmProdutos.ListarProdutos("", 0);
 
-    private static List<MovimentacaoEstoque> ListarMovimentacoes(int produtoId)
+    private List<MovimentacaoEstoque> ListarMovimentacoes(int produtoId)
         => bancoFake
-            .Where(m => produtoId == 0 || m.ProdutoId == produtoId)
+            .Where(m => m.Tipo == tipo && (produtoId == 0 || m.ProdutoId == produtoId))
             .OrderByDescending(m => m.Data)
             .ToList();
 
     private static void RegistrarMovimentacao(MovimentacaoEstoque mov, Produto produto)
     {
-        // Atualiza o saldo do produto (no banco isso vira um UPDATE dentro da transação)
-        produto.Estoque += mov.Tipo == "Entrada" ? mov.Quantidade : -mov.Quantidade;
+        var estoqueDao = new EstoqueDAO(ConexaoMySQL.ConnectionString);
+
+        if (mov.Tipo == "Entrada")
+            estoqueDao.RegistrarEntrada(mov.ProdutoId, mov.Quantidade);
+        else
+            estoqueDao.RegistrarSaida(mov.ProdutoId, mov.Quantidade);
+
+        // saldo real vindo do banco (o objeto é o mesmo que está nos combos)
+        produto.Estoque = estoqueDao.ConsultarEstoque(produto.Id) ?? produto.Estoque;
         mov.EstoqueApos = produto.Estoque;
 
         mov.Id = proximoId++;
