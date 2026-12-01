@@ -235,83 +235,82 @@ namespace Papelaria.DAO
             }
         }
 
-        // LISTAR HISTÓRICO DE VENDAS
-        public List<Venda> Listar()
+
+
+        // LISTAR HISTÓRICO DE VENDAS (filtros opcionais por cliente e período)
+        public List<Venda> Listar(string cliente = "", DateTime? inicio = null, DateTime? fim = null)
         {
             List<Venda> vendas = new List<Venda>();
+            cliente = cliente?.Trim() ?? "";
 
-            string sql = @"
-                SELECT
-                    v.id_venda,
-                    v.id_cliente,
-                    COALESCE(c.nome, 'Consumidor final') AS cliente_nome,
-                    v.data_venda,
-                    v.valor_total,
-                    v.forma_pagamento
-                FROM Vendas v
-                LEFT JOIN Clientes c
-                    ON v.id_cliente = c.id_cliente
-                WHERE v.status = 'CONCLUIDA'
-                ORDER BY v.data_venda DESC";
+            string sqlVendas = @"
+        SELECT
+            v.id_venda,
+            v.id_cliente,
+            COALESCE(c.nome, 'Consumidor final') AS cliente_nome,
+            v.data_venda,
+            v.valor_total,
+            v.forma_pagamento,
+            COALESCE((SELECT SUM(iv.desconto)
+                      FROM ItensVenda iv
+                      WHERE iv.id_venda = v.id_venda), 0) AS desconto_total
+        FROM Vendas v
+        LEFT JOIN Clientes c
+            ON v.id_cliente = c.id_cliente
+        WHERE v.status = 'CONCLUIDA'
+          AND (@cliente = '' OR COALESCE(c.nome, 'Consumidor final') LIKE @like)
+          AND (@inicio IS NULL OR v.data_venda >= @inicio)
+          AND (@fim IS NULL OR v.data_venda < @fim)
+        ORDER BY v.data_venda DESC";
 
             try
             {
-                using (MySqlConnection conexao =
-                    new MySqlConnection(_connectionString))
-                using (MySqlCommand comando =
-                    new MySqlCommand(sql, conexao))
+                using (MySqlConnection conexao = new MySqlConnection(_connectionString))
                 {
                     conexao.Open();
 
-                    using (MySqlDataReader reader = comando.ExecuteReader())
+                    // 1. VENDAS
+                    using (MySqlCommand comando = new MySqlCommand(sqlVendas, conexao))
                     {
-                        while (reader.Read())
+                        comando.Parameters.Add("@cliente", MySqlDbType.VarChar).Value = cliente;
+                        comando.Parameters.Add("@like", MySqlDbType.VarChar).Value = "%" + cliente + "%";
+                        comando.Parameters.Add("@inicio", MySqlDbType.DateTime).Value =
+                            inicio.HasValue ? inicio.Value.Date : DBNull.Value;
+                        // fim inclusivo: até o último instante do dia
+                        comando.Parameters.Add("@fim", MySqlDbType.DateTime).Value =
+                            fim.HasValue ? fim.Value.Date.AddDays(1) : DBNull.Value;
+
+                        using (MySqlDataReader reader = comando.ExecuteReader())
                         {
-                            vendas.Add(new Venda
+                            while (reader.Read())
                             {
-                                Id = reader.GetInt32("id_venda"),
-
-                                ClienteId = reader.IsDBNull(
-                                    reader.GetOrdinal("id_cliente"))
-                                    ? null : reader.GetInt32("id_cliente"),
-
-                                ClienteNome = reader.GetString("cliente_nome"),
-                                Data = reader.GetDateTime("data_venda"),
-                                Total = reader.GetDecimal("valor_total"),
-
-                                FormaPagamento = ConverterPagamentoParaTela(
-                                    reader.GetString("forma_pagamento"))
-                            });
+                                vendas.Add(new Venda
+                                {
+                                    Id = reader.GetInt32("id_venda"),
+                                    ClienteId = reader.IsDBNull(reader.GetOrdinal("id_cliente"))
+                                        ? null : reader.GetInt32("id_cliente"),
+                                    ClienteNome = reader.GetString("cliente_nome"),
+                                    Data = reader.GetDateTime("data_venda"),
+                                    Total = reader.GetDecimal("valor_total"),
+                                    Desconto = reader.GetDecimal("desconto_total"),
+                                    FormaPagamento = ConverterPagamentoParaTela(
+                                        reader.GetString("forma_pagamento")),
+                                    Itens = new List<ItemVenda>()
+                                });
+                            }
                         }
                     }
-                }
 
-                foreach (var venda in vendas)
-                {
-                    venda.Itens = ListarItens(venda.Id);
+                    if (vendas.Count == 0)
+                        return vendas;
 
-                    venda.Desconto = venda.Itens.Sum(i =>
-                        ObterDescontoItem(venda.Id, i.ProdutoId));
+                    // 2. ITENS DE TODAS AS VENDAS EM UMA ÚNICA CONSULTA
+                    var porId = vendas.ToDictionary(v => v.Id);
+                    string ids = string.Join(",", porId.Keys); // são só inteiros vindos do banco
 
-                    venda.Subtotal = venda.Itens.Sum(i => i.Subtotal);
-                }
-
-                return vendas;
-            }
-            catch (MySqlException ex)
-            {
-                throw new Exception(
-                    "Erro ao listar vendas: " + ex.Message, ex);
-            }
-        }
-
-        // LISTAR ITENS DE UMA VENDA
-        private List<ItemVenda> ListarItens(int vendaId)
-        {
-            List<ItemVenda> itens = new List<ItemVenda>();
-
-            string sql = @"
+                    string sqlItens = $@"
                 SELECT
+                    iv.id_venda,
                     iv.id_produto,
                     p.nome AS produto_nome,
                     iv.quantidade,
@@ -319,60 +318,33 @@ namespace Papelaria.DAO
                 FROM ItensVenda iv
                 INNER JOIN Produtos p
                     ON iv.id_produto = p.id_produto
-                WHERE iv.id_venda = @venda
-                ORDER BY iv.id_item_venda";
+                WHERE iv.id_venda IN ({ids})
+                ORDER BY iv.id_venda, iv.id_item_venda";
 
-            using (MySqlConnection conexao =
-                new MySqlConnection(_connectionString))
-            using (MySqlCommand comando =
-                new MySqlCommand(sql, conexao))
-            {
-                comando.Parameters.Add("@venda", MySqlDbType.Int32)
-                    .Value = vendaId;
-
-                conexao.Open();
-
-                using (MySqlDataReader reader = comando.ExecuteReader())
-                {
-                    while (reader.Read())
+                    using (MySqlCommand comandoItens = new MySqlCommand(sqlItens, conexao))
+                    using (MySqlDataReader reader = comandoItens.ExecuteReader())
                     {
-                        itens.Add(new ItemVenda
+                        while (reader.Read())
                         {
-                            ProdutoId = reader.GetInt32("id_produto"),
-                            ProdutoNome = reader.GetString("produto_nome"),
-                            Quantidade = reader.GetInt32("quantidade"),
-                            PrecoUnitario = reader.GetDecimal("preco_unitario")
-                        });
+                            porId[reader.GetInt32("id_venda")].Itens.Add(new ItemVenda
+                            {
+                                ProdutoId = reader.GetInt32("id_produto"),
+                                ProdutoNome = reader.GetString("produto_nome"),
+                                Quantidade = reader.GetInt32("quantidade"),
+                                PrecoUnitario = reader.GetDecimal("preco_unitario")
+                            });
+                        }
                     }
                 }
+
+                foreach (var venda in vendas)
+                    venda.Subtotal = venda.Itens.Sum(i => i.Subtotal);
+
+                return vendas;
             }
-
-            return itens;
-        }
-
-        // OBTER DESCONTO DE UM ITEM
-        private decimal ObterDescontoItem(int vendaId, int produtoId)
-        {
-            string sql = @"
-                SELECT desconto
-                FROM ItensVenda
-                WHERE id_venda = @venda
-                AND id_produto = @produto";
-
-            using (MySqlConnection conexao =
-                new MySqlConnection(_connectionString))
-            using (MySqlCommand comando =
-                new MySqlCommand(sql, conexao))
+            catch (MySqlException ex)
             {
-                comando.Parameters.Add("@venda", MySqlDbType.Int32)
-                    .Value = vendaId;
-
-                comando.Parameters.Add("@produto", MySqlDbType.Int32)
-                    .Value = produtoId;
-
-                conexao.Open();
-
-                return Convert.ToDecimal(comando.ExecuteScalar());
+                throw new Exception("Erro ao listar vendas: " + ex.Message, ex);
             }
         }
 

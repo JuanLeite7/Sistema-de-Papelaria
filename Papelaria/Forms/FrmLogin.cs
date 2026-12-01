@@ -1,6 +1,7 @@
 using Papelaria.DAO;
 using Papelaria.Model;
 using Papelaria.Util;
+using Papelaria.Conexao;
 
 namespace Papelaria.Forms;
 
@@ -70,37 +71,47 @@ public class FrmLogin : Form
         btnEntrar.Click += BtnEntrar_Click;
     }
 
-  private void BtnEntrar_Click(object? sender, EventArgs e)
-{
-    if (string.IsNullOrWhiteSpace(txtUsuario.Text) || string.IsNullOrWhiteSpace(txtSenha.Text))
-    {
-        MessageBox.Show("Informe usuário e senha.", "Atenção", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        return;
-    }
 
-    Usuario? usuario;
-
-    try
+    private void BtnEntrar_Click(object? sender, EventArgs e)
     {
-        var dao = new UsuarioDAO(Conexao.ConnectionString);
-        usuario = dao.Autenticar(txtUsuario.Text.Trim(), txtSenha.Text);
-    }
-    catch (Exception ex)
-    {
-        MessageBox.Show("Erro ao conectar com o banco:\n" + ex.Message,
-            "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        return;
-    }
+        if (string.IsNullOrWhiteSpace(txtUsuario.Text) ||
+            string.IsNullOrWhiteSpace(txtSenha.Text))
+        {
+            MessageBox.Show("Informe usuário e senha.", "Atenção",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
 
-    if (usuario == null)
-    {
-        MessageBox.Show("Usuário ou senha inválidos.", "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
-        return;
-    }
+        Usuario? usuario;
 
-    Hide();
-    var principal = new FrmPrincipal(usuario.Nome); // ou passe o objeto usuario inteiro
-    principal.FormClosed += (_, _) => Close();
-    principal.Show();
+        try
+        {
+            var dao = new UsuarioDAO(ConexaoMySQL.ConnectionString);
+            usuario = dao.Autenticar(txtUsuario.Text.Trim(), txtSenha.Text);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("Erro ao conectar com o banco:\n" + ex.Message,
+                "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
+        if (usuario == null)
+        {
+            MessageBox.Show("Usuário ou senha inválidos.", "Erro",
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return;
+        }
+
+        Sessao.UsuarioId = usuario.Id;
+        Sessao.UsuarioNome = usuario.Nome;
+
+        var principal = new FrmPrincipal(usuario.Nome);
+
+        principal.FormClosed += (_, _) => Close();
+
+        Hide();
+        principal.Show();
+    }
 }
-}
+

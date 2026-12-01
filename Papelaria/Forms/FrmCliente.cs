@@ -1,5 +1,8 @@
-﻿using Papelaria.Model;
+﻿
+using Papelaria.Model;
 using Papelaria.Util;
+using Papelaria.Conexao;
+using Papelaria.DAO;
 
 namespace Papelaria.Forms;
 
@@ -10,7 +13,7 @@ public class FrmClientes : Form
     private readonly DataGridView grid = new();
 
     private readonly TextBox txtNome = new() { MaxLength = 100 };
-    private readonly MaskedTextBox txtCpf = new() { Mask = "000,000,000-00" };
+    private readonly MaskedTextBox txtCpf = new() { Mask = "000\\.000\\.000-00" };
     private readonly MaskedTextBox txtTelefone = new() { Mask = "(00) 00000-0000" };
     private readonly TextBox txtEmail = new() { MaxLength = 100 };
     private readonly TextBox txtEndereco = new() { MaxLength = 150 };
@@ -20,7 +23,9 @@ public class FrmClientes : Form
     private readonly Button btnExcluir = Tema.Botao("Excluir", Tema.Perigo, 255, 165);
     private readonly Button btnFechar = Tema.Botao("Fechar", Tema.Neutro, 735, 165);
 
-    private Cliente? clienteAtual; // null = cadastrando um novo
+    private readonly ClienteDAO dao = new(ConexaoMySQL.ConnectionString);
+
+    private Cliente? clienteAtual;
 
     public FrmClientes()
     {
@@ -45,10 +50,13 @@ public class FrmClientes : Form
         var cardLista = Tema.Cartao(20, 92, 860, 320);
         cardLista.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
 
-        Tema.Campo(txtPesquisa, 15, 15, 340);
+        cardLista.Controls.Add(Tema.Rotulo("Pesquisar por nome ou CPF", 15, 6));
+
+        Tema.Campo(txtPesquisa, 15, 26, 340);
         Tema.EstilizarGrid(grid);
-        grid.Location = new Point(15, 55);
-        grid.Size = new Size(830, 250);
+
+        grid.Location = new Point(15, 62);
+        grid.Size = new Size(830, 243);
         grid.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
 
         cardLista.Controls.Add(txtPesquisa);
@@ -79,11 +87,13 @@ public class FrmClientes : Form
             txtNome, txtCpf, txtTelefone, txtEmail, txtEndereco,
             btnNovo, btnSalvar, btnExcluir, btnFechar
         });
+
         Controls.Add(cardForm);
 
         // Eventos
         txtPesquisa.TextChanged += (_, _) => CarregarGrid();
         grid.SelectionChanged += Grid_SelectionChanged;
+
         btnNovo.Click += (_, _) => LimparCampos();
         btnSalvar.Click += BtnSalvar_Click;
         btnExcluir.Click += BtnExcluir_Click;
@@ -96,35 +106,49 @@ public class FrmClientes : Form
         try
         {
             grid.AutoGenerateColumns = true;
-            grid.DataSource = null;
-            grid.DataSource = ListarClientes(txtPesquisa.Text.Trim());
 
-            // Ajustes só se a coluna existir
+            grid.DataSource = dao.ListarClientes(txtPesquisa.Text.Trim());
+
+            // Ajustes das colunas
             if (grid.Columns["Id"] is { } colId)
             {
-                colId.AutoSizeMode = DataGridViewAutoSizeColumnMode.None; // desliga o auto primeiro
-                colId.Width = 50;                                          // depois define a largura
+                colId.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+                colId.Width = 50;
             }
-            if (grid.Columns["Cpf"] is { } colCpf) colCpf.HeaderText = "CPF";
-            if (grid.Columns["Endereco"] is { } colEnd) colEnd.HeaderText = "Endereço";
-            if (grid.Columns["Email"] is { } colEmail) colEmail.HeaderText = "E-mail";
+
+            if (grid.Columns["Cpf"] is { } colCpf)
+                colCpf.HeaderText = "CPF";
+
+            if (grid.Columns["Endereco"] is { } colEnd)
+                colEnd.HeaderText = "Endereço";
+
+            if (grid.Columns["Email"] is { } colEmail)
+                colEmail.HeaderText = "E-mail";
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Erro ao carregar clientes: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(
+                "Erro ao carregar clientes: " + ex.Message,
+                "Erro",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error
+            );
         }
     }
 
     private void Grid_SelectionChanged(object? sender, EventArgs e)
     {
-        if (grid.CurrentRow?.DataBoundItem is not Cliente c) return;
+        if (grid.CurrentRow?.DataBoundItem is not Cliente c)
+            return;
 
         clienteAtual = c;
+
         txtNome.Text = c.Nome;
         txtCpf.Text = c.Cpf;
         txtTelefone.Text = c.Telefone;
         txtEmail.Text = c.Email;
         txtEndereco.Text = c.Endereco;
+
         btnExcluir.Enabled = true;
     }
 
@@ -132,12 +156,15 @@ public class FrmClientes : Form
     private void LimparCampos()
     {
         clienteAtual = null;
+
         txtNome.Clear();
         txtCpf.Clear();
         txtTelefone.Clear();
         txtEmail.Clear();
         txtEndereco.Clear();
+
         grid.ClearSelection();
+
         btnExcluir.Enabled = false;
         txtNome.Focus();
     }
@@ -149,96 +176,105 @@ public class FrmClientes : Form
             Aviso("Informe o nome do cliente.", txtNome);
             return false;
         }
+
         if (!txtCpf.MaskCompleted)
         {
             Aviso("Informe o CPF completo.", txtCpf);
             return false;
         }
+
         if (!string.IsNullOrWhiteSpace(txtEmail.Text) && !txtEmail.Text.Contains('@'))
         {
             Aviso("E-mail inválido.", txtEmail);
             return false;
         }
+
         return true;
     }
 
     private static void Aviso(string msg, Control campo)
     {
-        MessageBox.Show(msg, "Atenção", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        MessageBox.Show(
+            msg,
+            "Atenção",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Warning
+        );
+
         campo.Focus();
     }
 
     private void BtnSalvar_Click(object? sender, EventArgs e)
     {
-        if (!ValidarCampos()) return;
+        if (!ValidarCampos())
+            return;
 
         try
         {
             var c = clienteAtual ?? new Cliente();
+
             c.Nome = txtNome.Text.Trim();
             c.Cpf = txtCpf.Text;
             c.Telefone = txtTelefone.Text;
             c.Email = txtEmail.Text.Trim();
             c.Endereco = txtEndereco.Text.Trim();
 
-            SalvarCliente(c);
+            if (c.Id == 0)
+                dao.Inserir(c);
+            else
+                dao.Atualizar(c);
 
-            MessageBox.Show("Cliente salvo com sucesso!", "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(
+                "Cliente salvo com sucesso!",
+                "Sucesso",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information
+            );
+
             CarregarGrid();
             LimparCampos();
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Erro ao salvar: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(
+                ex.Message,
+                "Erro",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error
+            );
         }
     }
 
     private void BtnExcluir_Click(object? sender, EventArgs e)
     {
-        if (clienteAtual == null) return;
+        if (clienteAtual == null)
+            return;
 
-        var resp = MessageBox.Show($"Excluir o cliente '{clienteAtual.Nome}'?", "Confirmação",
-            MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-        if (resp != DialogResult.Yes) return;
+        var resp = MessageBox.Show(
+            $"Excluir o cliente '{clienteAtual.Nome}'?",
+            "Confirmação",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question
+        );
+
+        if (resp != DialogResult.Yes)
+            return;
 
         try
         {
-            ExcluirCliente(clienteAtual.Id);
+            dao.Excluir(clienteAtual.Id);
+
             CarregarGrid();
             LimparCampos();
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Erro ao excluir: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(
+                ex.Message,
+                "Erro",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error
+            );
         }
     }
-
-    // =====================================================================
-    // ACESSO A DADOS PROVISÓRIO (em memória)
-    // Quando o DAO ficar pronto, só estes 3 métodos precisam ser trocados:
-    //   ListarClientes(filtro)  -> new ClienteDAO().Listar(filtro)
-    //   SalvarCliente(c)        -> new ClienteDAO().Salvar(c)  (insert ou update)
-    //   ExcluirCliente(id)      -> new ClienteDAO().Excluir(id)
-    // =====================================================================
-    private static readonly List<Cliente> bancoFake = new();
-    private static int proximoId = 1;
-
-    internal static List<Cliente> ListarClientes(string filtro)
-        => bancoFake
-            .Where(c => string.IsNullOrEmpty(filtro)
-                     || c.Nome.Contains(filtro, StringComparison.OrdinalIgnoreCase)
-                     || c.Cpf.Contains(filtro))
-            .ToList();
-
-    private static void SalvarCliente(Cliente c)
-    {
-        if (c.Id == 0)
-        {
-            c.Id = proximoId++;
-            bancoFake.Add(c);
-        }
-        // se já tem Id, o objeto da lista já foi alterado (mesma referência)
-    }
-
-    private static void ExcluirCliente(int id) => bancoFake.RemoveAll(c => c.Id == id);
 }

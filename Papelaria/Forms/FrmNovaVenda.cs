@@ -1,11 +1,14 @@
 ﻿using System.ComponentModel;
 using Papelaria.Model;
 using Papelaria.Util;
+using Papelaria.Conexao;
+using Papelaria.DAO;
 
 namespace Papelaria.Forms;
 
 public class FrmNovaVenda : Form
 {
+
     // ---------- CONTROLES ----------
     private readonly ComboBox cmbCliente = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly ComboBox cmbProduto = new() { DropDownStyle = ComboBoxStyle.DropDownList };
@@ -30,6 +33,7 @@ public class FrmNovaVenda : Form
     private readonly Button btnRemover = Tema.Botao("Remover item", Tema.Perigo, 205, 95, 140, 42);
     private readonly Button btnLimpar = Tema.Botao("Limpar tudo", Tema.Alerta, 355, 95, 130, 42);
     private readonly Button btnFechar = Tema.Botao("Fechar", Tema.Neutro, 825, 95, 120, 42);
+    private readonly VendaDAO vendaDao = new(ConexaoMySQL.ConnectionString);
 
     public FrmNovaVenda()
     {
@@ -57,6 +61,14 @@ public class FrmNovaVenda : Form
     private void CarregarProdutos()
     {
         cmbProduto.Items.AddRange(ListarProdutos().ToArray());
+    }
+
+    private void RecarregarProdutos()
+    {
+        cmbProduto.Items.Clear();
+        CarregarProdutos();
+        cmbProduto.SelectedIndex = -1;
+        AtualizarInfoProduto();
     }
 
     // ---------- MONTAGEM DA TELA ----------
@@ -327,35 +339,24 @@ public class FrmNovaVenda : Form
                 Itens = carrinho.ToList()
             };
 
-            RegistrarVenda(venda);
+            vendaDao.Registrar(venda, Sessao.UsuarioId);   // era: RegistrarVenda(venda);
 
             MessageBox.Show($"Venda #{venda.Id} registrada com sucesso!\nTotal: {venda.Total:C2}", "Sucesso",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             NovaVenda();
+            RecarregarProdutos();   // linha nova
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Erro ao registrar a venda: " + ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);  // sem o prefixo, o DAO já coloca
         }
     }
 
-    // =====================================================================
-    // ACESSO A DADOS PROVISÓRIO (em memória)
-    // Quando o DAO ficar pronto, trocar estes métodos:
-    //   ListarClientes()        -> new ClienteDAO().Listar("")
-    //   ListarProdutos()        -> new ProdutoDAO().Listar("", 0)
-    //   ListarVendas()          -> new VendaDAO().Listar()   (usado pelo Histórico)
-    //   RegistrarVenda(venda)   -> new VendaDAO().Registrar(venda)
-    //     IMPORTANTE: no banco, o Registrar deve fazer TUDO numa TRANSAÇÃO:
-    //       1) INSERT na Venda
-    //       2) INSERT em ItensVenda (um por item)
-    //       3) UPDATE do estoque de cada produto (baixa)
-    //       4) INSERT da movimentação de saída (se houver tabela de movimentação)
-    //     Se qualquer passo falhar: ROLLBACK e nada é gravado.
-    // =====================================================================
-    private static List<Cliente> ListarClientes() => FrmClientes.ListarClientes("");
-    private static List<Produto> ListarProdutos() => FrmProdutos.ListarProdutos("", 0);
+    private static List<Cliente> ListarClientes()
+    => new ClienteDAO(ConexaoMySQL.ConnectionString).ListarClientes();
 
+    private static List<Produto> ListarProdutos()
+        => new ProdutoDAO(ConexaoMySQL.ConnectionString).Listar("", 0);
     private static readonly List<Venda> bancoFake = new();
     private static int proximoId = 1;
 
