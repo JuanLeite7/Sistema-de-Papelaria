@@ -56,7 +56,6 @@ namespace Papelaria.Forms
             using (var conexao = ConexaoMySQL.ObterConexao())
             {
                 string connectionString = conexao.ConnectionString;
-
                 return new CategoriaDAO(connectionString);
             }
         }
@@ -79,12 +78,16 @@ namespace Papelaria.Forms
                 AnchorStyles.Right |
                 AnchorStyles.Bottom;
 
-            Tema.Campo(txtPesquisa, 15, 15, 340);
+            cardLista.Controls.Add(
+                Tema.Rotulo("Pesquisar por nome da categoria", 15, 6)
+            );
+
+            Tema.Campo(txtPesquisa, 15, 26, 340);
 
             Tema.EstilizarGrid(grid);
 
-            grid.Location = new Point(15, 55);
-            grid.Size = new Size(830, 250);
+            grid.Location = new Point(15, 62);
+            grid.Size = new Size(830, 243);
 
             grid.Anchor =
                 AnchorStyles.Top |
@@ -106,6 +109,7 @@ namespace Papelaria.Forms
 
             cardForm.Controls.Add(Tema.Rotulo("Nome *", 15, 15));
             cardForm.Controls.Add(Tema.Rotulo("Descrição", 410, 15));
+
             cardForm.Controls.Add(
                 Tema.Rotulo("* campos obrigatórios", 15, 78)
             );
@@ -244,19 +248,14 @@ namespace Papelaria.Forms
                 var categoria = categoriaAtual ?? new Categoria();
 
                 categoria.Nome = txtNome.Text.Trim();
-
                 categoria.Descricao = txtDescricao.Text.Trim();
 
                 CategoriaDAO dao = CriarDAO();
 
                 if (categoriaAtual == null)
-                {
                     dao.Inserir(categoria);
-                }
                 else
-                {
                     dao.Atualizar(categoria);
-                }
 
                 MessageBox.Show(
                     "Categoria salva com sucesso!",
@@ -266,7 +265,6 @@ namespace Papelaria.Forms
                 );
 
                 CarregarGrid();
-
                 LimparCampos();
             }
             catch (Exception ex)
@@ -310,7 +308,6 @@ namespace Papelaria.Forms
                 );
 
                 CarregarGrid();
-
                 LimparCampos();
             }
             catch (Exception ex)
@@ -359,7 +356,6 @@ namespace Papelaria.Forms
         internal static void ExcluirCategoria(int id)
         {
             CategoriaDAO dao = CriarDAO();
-
             dao.Excluir(id);
         }
     }

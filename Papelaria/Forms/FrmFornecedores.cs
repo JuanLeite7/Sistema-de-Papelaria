@@ -1,4 +1,5 @@
-﻿using Papelaria.Model;
+﻿
+using Papelaria.Model;
 using Papelaria.Util;
 using Papelaria.DAO;
 using Papelaria.Conexao;
@@ -23,7 +24,7 @@ public class FrmFornecedores : Form
     private readonly TextBox txtNomeFantasia = new() { MaxLength = 100 };
 
     private readonly MaskedTextBox txtCnpj =
-        new() { Mask = "00.000.000/0000-00" };
+        new() { Mask = "00\\.000\\.000\\/0000-00" };
 
     private readonly MaskedTextBox txtTelefone =
         new() { Mask = "(00) 00000-0000" };
@@ -82,12 +83,20 @@ public class FrmFornecedores : Form
             AnchorStyles.Right |
             AnchorStyles.Bottom;
 
-        Tema.Campo(txtPesquisa, 15, 15, 340);
+        cardLista.Controls.Add(
+            Tema.Rotulo(
+                "Pesquisar por razão social, nome fantasia ou CNPJ",
+                15,
+                6
+            )
+        );
+
+        Tema.Campo(txtPesquisa, 15, 26, 340);
 
         Tema.EstilizarGrid(grid);
 
-        grid.Location = new Point(15, 55);
-        grid.Size = new Size(830, 250);
+        grid.Location = new Point(15, 62);
+        grid.Size = new Size(830, 243);
 
         grid.Anchor =
             AnchorStyles.Top |
@@ -112,11 +121,11 @@ public class FrmFornecedores : Form
         // RÓTULOS
 
         cardForm.Controls.Add(
-            Tema.Rotulo("Razão social *", 15, 15)
+            Tema.Rotulo("CNPJ *", 15, 15)
         );
 
         cardForm.Controls.Add(
-            Tema.Rotulo("CNPJ *", 410, 15)
+            Tema.Rotulo("Razão social *", 200, 15)
         );
 
         cardForm.Controls.Add(
@@ -141,8 +150,8 @@ public class FrmFornecedores : Form
 
         // CAMPOS
 
-        Tema.Campo(txtNome, 15, 38, 380);
-        Tema.Campo(txtCnpj, 410, 38, 170);
+        Tema.Campo(txtCnpj, 15, 38, 170);
+        Tema.Campo(txtNome, 200, 38, 380);
         Tema.Campo(txtTelefone, 595, 38, 250);
 
         Tema.Campo(txtNomeFantasia, 15, 101, 250);
@@ -157,9 +166,9 @@ public class FrmFornecedores : Form
 
         cardForm.Controls.AddRange(new Control[]
         {
+            txtCnpj,
             txtNome,
             txtNomeFantasia,
-            txtCnpj,
             txtTelefone,
             txtEmail,
             txtEndereco,
@@ -262,9 +271,9 @@ public class FrmFornecedores : Form
     {
         fornecedorAtual = null;
 
+        txtCnpj.Clear();
         txtNome.Clear();
         txtNomeFantasia.Clear();
-        txtCnpj.Clear();
         txtTelefone.Clear();
         txtEmail.Clear();
         txtEndereco.Clear();
@@ -280,15 +289,15 @@ public class FrmFornecedores : Form
 
     private bool ValidarCampos()
     {
-        if (string.IsNullOrWhiteSpace(txtNome.Text))
-        {
-            Aviso("Informe a razão social do fornecedor.", txtNome);
-            return false;
-        }
-
         if (!txtCnpj.MaskCompleted)
         {
             Aviso("Informe o CNPJ completo.", txtCnpj);
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(txtNome.Text))
+        {
+            Aviso("Informe a razão social do fornecedor.", txtNome);
             return false;
         }
 
@@ -328,15 +337,10 @@ public class FrmFornecedores : Form
             var f = fornecedorAtual ?? new Fornecedor();
 
             f.Nome = txtNome.Text.Trim();
-
             f.NomeFantasia = txtNomeFantasia.Text.Trim();
-
             f.Cnpj = txtCnpj.Text;
-
             f.Telefone = txtTelefone.Text;
-
             f.Email = txtEmail.Text.Trim();
-
             f.Endereco = txtEndereco.Text.Trim();
 
             SalvarFornecedor(f);
