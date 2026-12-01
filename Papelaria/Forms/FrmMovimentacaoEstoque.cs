@@ -24,21 +24,22 @@ public class FrmMovimentacaoEstoque : Form
     private readonly ComboBox cmbFiltro = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly DataGridView grid = new();
 
+
     private readonly Button btnRegistrar = Tema.Botao("Registrar", Tema.Sucesso, 15, 155, 170);
     private readonly Button btnLimpar = Tema.Botao("Limpar", Tema.Primaria, 195, 155);
     private readonly Button btnFechar = Tema.Botao("Fechar", Tema.Neutro, 735, 155);
 
     private List<Produto> produtos = new();
 
-    public FrmMovimentacaoEstoque(string tipo = "Entrada")
+    public FrmMovimentacaoEstoque(string tipo)
     {
         this.tipo = tipo;
 
         txtMotivo.PlaceholderText = tipo == "Entrada"
-        ? "Ex: compra do fornecedor, devolução de cliente..."
-        : "Ex: perda, quebra, uso interno, ajuste...";
+         ? "Ex: compra do fornecedor, devolução de cliente..."
+         : "Ex: perda, quebra, uso interno, ajuste...";
 
-        Text = tipo == "Entrada" ? "Entrada de Estoque" : "Saída de Estoque";
+        Text = "Movimentação de Estoque";
         btnRegistrar.Text = tipo == "Entrada" ? "Registrar entrada" : "Registrar saída";
         Font = Tema.Fonte;
         BackColor = Tema.Fundo;
