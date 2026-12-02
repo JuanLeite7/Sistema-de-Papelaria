@@ -13,7 +13,8 @@ namespace Papelaria.DAO
             _connectionString = connectionString;
         }
 
-        // TRATAR CAMPOS OPCIONAIS
+        // ---------- TRATAR CAMPOS OPCIONAIS ----------
+
         private static object ValorTexto(string valor)
         {
             return string.IsNullOrWhiteSpace(valor)
@@ -22,7 +23,8 @@ namespace Papelaria.DAO
         }
 
         private static string LerTexto(
-            MySqlDataReader reader, string coluna)
+            MySqlDataReader reader,
+            string coluna)
         {
             int indice = reader.GetOrdinal(coluna);
 
@@ -31,7 +33,8 @@ namespace Papelaria.DAO
                 : reader.GetString(indice);
         }
 
-        // INSERIR PRODUTO COM ESTOQUE INICIAL
+        // ---------- INSERIR PRODUTO COM ESTOQUE INICIAL ----------
+
         public void Inserir(Produto produto)
         {
             string sqlProduto = @"
@@ -120,7 +123,8 @@ namespace Papelaria.DAO
             }
         }
 
-        // ATUALIZAR PRODUTO
+        // ---------- ATUALIZAR PRODUTO ----------
+
         public void Atualizar(Produto produto)
         {
             string sqlProduto = @"
@@ -188,11 +192,16 @@ namespace Papelaria.DAO
                                 verificar.Parameters.Add("@id", MySqlDbType.Int32)
                                     .Value = produto.Id;
 
-                                if (Convert.ToInt32(verificar.ExecuteScalar()) == 0)
-                                    throw new Exception("Produto não encontrado.");
+                                if (Convert.ToInt32(
+                                    verificar.ExecuteScalar()) == 0)
+                                {
+                                    throw new Exception(
+                                        "Produto não encontrado.");
+                                }
                             }
 
-                            throw new Exception("Registro de estoque não encontrado.");
+                            throw new Exception(
+                                "Registro de estoque não encontrado.");
                         }
                     }
                 }
@@ -204,7 +213,8 @@ namespace Papelaria.DAO
             }
         }
 
-        // EXCLUIR PRODUTO
+        // ---------- EXCLUIR PRODUTO ----------
+
         public void Excluir(int id)
         {
             string sqlEstoque = @"
@@ -270,13 +280,15 @@ namespace Papelaria.DAO
             }
         }
 
-        // LISTAR TODOS OS PRODUTOS
+        // ---------- LISTAR TODOS OS PRODUTOS ----------
+
         public List<Produto> ListarTodos()
         {
             return Listar("", 0);
         }
 
-        // LISTAR PRODUTOS COM FILTRO DE NOME E CATEGORIA
+        // ---------- LISTAR PRODUTOS COM FILTRO DE NOME E CATEGORIA ----------
+
         public List<Produto> Listar(string filtro, int categoriaId)
         {
             List<Produto> produtos = new List<Produto>();
@@ -291,12 +303,12 @@ namespace Papelaria.DAO
                     c.nome AS categoria_nome,
                     p.preco_venda,
                     p.status,
-                    e.quantidade_atual,
-                    e.quantidade_minima
+                    COALESCE(e.quantidade_atual, 0) AS quantidade_atual,
+                    COALESCE(e.quantidade_minima, 0) AS quantidade_minima
                 FROM Produtos p
                 INNER JOIN Categorias c
                     ON p.id_categoria = c.id_categoria
-                INNER JOIN Estoque e
+                LEFT JOIN Estoque e
                     ON p.id_produto = e.id_produto
                 WHERE p.nome LIKE @filtro
                 AND (@categoria = 0 OR p.id_categoria = @categoria)
@@ -346,7 +358,8 @@ namespace Papelaria.DAO
             }
         }
 
-        // LISTAR SOMENTE PRODUTOS ATIVOS
+        // ---------- LISTAR SOMENTE PRODUTOS ATIVOS ----------
+
         public List<Produto> ListarAtivos()
         {
             List<Produto> produtos = new List<Produto>();
@@ -408,7 +421,8 @@ namespace Papelaria.DAO
             }
         }
 
-        // OBTER PRODUTO PELO ID
+        // ---------- OBTER PRODUTO PELO ID ----------
+
         public Produto? ObterPorId(int id)
         {
             string sql = @"

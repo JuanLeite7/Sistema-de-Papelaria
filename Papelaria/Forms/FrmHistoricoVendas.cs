@@ -53,6 +53,9 @@ public class FrmHistoricoVendas : Form
 
     private readonly DataGridView gridItens = new();
 
+    private readonly Button btnCancelar =
+        Tema.Botao("Cancelar venda", Tema.Primaria, 710, 668, 140, 42);
+
     private readonly Button btnFechar =
         Tema.Botao("Fechar", Tema.Neutro, 860, 668, 120, 42);
 
@@ -170,10 +173,16 @@ public class FrmHistoricoVendas : Form
 
         Controls.Add(cardItens);
 
+        // BOTÕES INFERIORES
+        btnCancelar.Anchor =
+            AnchorStyles.Bottom |
+            AnchorStyles.Right;
+
         btnFechar.Anchor =
             AnchorStyles.Bottom |
             AnchorStyles.Right;
 
+        Controls.Add(btnCancelar);
         Controls.Add(btnFechar);
 
         // EVENTOS
@@ -189,6 +198,8 @@ public class FrmHistoricoVendas : Form
         dtFim.ValueChanged += (_, _) => CarregarGrid();
 
         grid.SelectionChanged += Grid_SelectionChanged;
+
+        btnCancelar.Click += (_, _) => CancelarVendaSelecionada();
 
         btnFechar.Click += (_, _) => Close();
     }
@@ -260,6 +271,8 @@ public class FrmHistoricoVendas : Form
             lblResumo.Text = lista.Count == 0
                 ? "Nenhuma venda encontrada"
                 : $"{lista.Count} venda(s)  |  Total: {lista.Sum(v => v.Total):C2}";
+
+            MostrarItens(null);
         }
         catch (Exception ex)
         {
@@ -272,6 +285,7 @@ public class FrmHistoricoVendas : Form
         }
     }
 
+    // ---------- SELEÇÃO DA VENDA ----------
     private void Grid_SelectionChanged(object? sender, EventArgs e)
     {
         var venda =
@@ -342,4 +356,63 @@ public class FrmHistoricoVendas : Form
         DateTime? fim
     )
         => vendaDao.Listar(cliente, inicio, fim);
+
+    // ---------- CANCELAR VENDA ----------
+    private void CancelarVendaSelecionada()
+    {
+        if (grid.SelectedRows.Count == 0)
+        {
+            MessageBox.Show(
+                "Selecione uma venda para cancelar.",
+                "Atenção",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning
+            );
+
+            return;
+        }
+
+        var venda =
+            grid.SelectedRows[0].DataBoundItem as Venda;
+
+        if (venda == null)
+            return;
+
+        DialogResult resposta = MessageBox.Show(
+            $"Deseja realmente cancelar a venda nº {venda.Id}?\n\n" +
+            "Os produtos serão devolvidos ao estoque.",
+            "Confirmar cancelamento",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question
+        );
+
+        if (resposta != DialogResult.Yes)
+            return;
+
+        try
+        {
+            vendaDao.CancelarVenda(venda.Id);
+
+            MessageBox.Show(
+                "Venda cancelada com sucesso!\n" +
+                "Os produtos foram devolvidos ao estoque.",
+                "Sucesso",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Information
+            );
+
+            MostrarItens(null);
+
+            CarregarGrid();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(
+                "Erro ao cancelar venda: " + ex.Message,
+                "Erro",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error
+            );
+        }
+    }
 }
