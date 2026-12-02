@@ -1,6 +1,7 @@
-﻿using System.Globalization;
-using Papelaria.Util;
+﻿using Papelaria.Util;
 using System.Drawing.Drawing2D;
+using System.Globalization;
+using static Papelaria.Forms.FrmProdutos;
 
 namespace Papelaria.Forms;
 
@@ -209,7 +210,8 @@ public class FrmPrincipal : Form
         "Estoque", "Controle entradas, saídas e verifique o estoque.",
         new Atalho("Entrada", Tema.Sucesso, () => { new FrmMovimentacaoEstoque("Entrada").ShowDialog(); }),
         new Atalho("Saída", Tema.Perigo, () => { new FrmMovimentacaoEstoque("Saída").ShowDialog(); }),
-        new Atalho("Consulta Estoque", Tema.Alerta, () => { new FrmConsultaEstoque().ShowDialog(); })));
+        new Atalho("Consulta Estoque", Tema.Alerta, () => { new FrmConsultaEstoque().ShowDialog(); }),
+        new Atalho("Produtos", Tema.Primaria, () => { new FrmProdutos(ModoTela.Consulta).ShowDialog(); })));
 
     private void MostrarCadastro() => Navegar(MontarPagina(
         "Cadastro", "Gerencie clientes, produtos e demais registros.",
@@ -316,7 +318,7 @@ public class FrmPrincipal : Form
         // Atalhos rápidos: botões maiores embaixo do cumprimento
         var botoes = CriarBotoes(LarguraBotaoInicio, AlturaBotaoInicio,
             new Atalho("Nova venda", Tema.Sucesso, () => { new FrmNovaVenda().ShowDialog(); }),
-            new Atalho("Produtos", Tema.Primaria, () => { new FrmProdutos().ShowDialog(); }),
+            new Atalho("Estoque", Tema.Primaria, () => { new FrmConsultaEstoque().ShowDialog(); }),
             new Atalho("Clientes", Tema.Primaria, () => { new FrmClientes().ShowDialog(); }));
 
         var cabecalho = CriarCabecalho(
