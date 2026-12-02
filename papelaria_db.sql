@@ -120,6 +120,28 @@ CREATE TABLE Promocoes (
     CHECK (data_fim >= data_inicio)
 );
 
+CREATE TABLE MovimentacoesEstoque (
+    id_movimentacao INT AUTO_INCREMENT PRIMARY KEY,
+    id_produto INT NOT NULL,
+    id_usuario INT NOT NULL,
+    id_pedido INT NULL,
+    tipo ENUM('ENTRADA', 'SAIDA') NOT NULL,
+    quantidade INT NOT NULL,
+    motivo VARCHAR(255),
+    data_movimentacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CHECK (quantidade > 0),
+
+    FOREIGN KEY (id_produto)
+        REFERENCES Produtos(id_produto),
+
+    FOREIGN KEY (id_usuario)
+        REFERENCES Usuarios(id_usuario),
+
+    FOREIGN KEY (id_pedido)
+        REFERENCES PedidosCompra(id_pedido)
+);
+
 INSERT INTO Usuarios (nome, email, senha_hash, tipo) VALUES
 ('Administrador', 'admin@papelaria.com', 'PBKDF2$210000$34qqIrojeEfvHx1bu5vhmA==$g30NvnBu4+L1/+KwjMc95CtKOFwe92epEXgaFn31TQk=', 'ADMIN'),
 ('Guilherme Cosme', 'guilherme.cosme@papelaria.com', 'hash_guilherme_cosme', 'VENDEDOR'),
