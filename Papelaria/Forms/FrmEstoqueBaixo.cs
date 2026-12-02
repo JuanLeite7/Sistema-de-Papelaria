@@ -114,11 +114,10 @@ public class FrmEstoqueBaixo : Form
         e.CellStyle.ForeColor = e.Value as string == "Sem estoque" ? Tema.Perigo : Tema.Alerta;
         e.CellStyle.Font = Tema.FonteNegrito;
     }
-
     // ---------- AÇÕES ----------
     private void BtnEntrada_Click(object? sender, EventArgs e)
     {
-        using var tela = new FrmMovimentacaoEstoque();
+        using var tela = new FrmMovimentacaoEstoque("Entrada");
         tela.ShowDialog(this);
         CarregarGrid(); // o estoque pode ter mudado
     }
