@@ -1,13 +1,14 @@
 ﻿
-using System.Globalization;
-using System.Drawing.Drawing2D;
 using Papelaria.Util;
+using System.Drawing.Drawing2D;
+using System.Globalization;
+using static Papelaria.Forms.FrmProdutos;
 
 namespace Papelaria.Forms;
 
 public class FrmPrincipal : Form
 {
-    private enum Icone { Inicio, Venda, Compra, Estoque, Cadastro, Alterar }
+    private enum Icone { Inicio, Venda, Compra, Estoque, Cadastro, Alterar, Sair }
 
     private sealed record Atalho(string Texto, Color Cor, Action Acao);
 
@@ -22,6 +23,8 @@ public class FrmPrincipal : Form
     private const int AlturaBotaoInicio = 120;
 
     private readonly string usuarioLogado;
+    private readonly string perfilLogado;
+    public bool Deslogou { get; private set; }
 
     private readonly Panel conteudo = new()
     {
@@ -31,9 +34,10 @@ public class FrmPrincipal : Form
 
     private readonly List<ItemMenu> itens = new();
 
-    public FrmPrincipal(string usuario)
+    public FrmPrincipal(string usuario, string perfil)
     {
         usuarioLogado = usuario;
+        perfilLogado = string.IsNullOrWhiteSpace(perfil) ? "—" : perfil;
 
         Text = "Papelaria - Sistema de Gerenciamento";
         WindowState = FormWindowState.Maximized;
@@ -54,12 +58,7 @@ public class FrmPrincipal : Form
 
     private void MontarBarraTopo()
     {
-        var topo = new Panel
-        {
-            Dock = DockStyle.Top,
-            Height = 52,
-            BackColor = Tema.Sidebar
-        };
+        var topo = new Panel { Dock = DockStyle.Top, Height = 52, BackColor = Tema.Sidebar };
 
         var logo = new Label
         {
@@ -72,42 +71,50 @@ public class FrmPrincipal : Form
             Padding = new Padding(16, 0, 0, 0),
             Cursor = Cursors.Hand
         };
-
         logo.Click += (_, _) => MostrarDashboard();
 
-        var lblUsuario = new Label
-        {
-            Text = usuarioLogado,
-            Dock = DockStyle.Right,
-            Width = 180,
-            ForeColor = Color.White,
-            Font = Tema.Fonte,
-            TextAlign = ContentAlignment.MiddleRight
-        };
-
-        var btnSair = new Button
-        {
-            Text = "Sair",
-            Dock = DockStyle.Right,
-            Width = 90,
-            FlatStyle = FlatStyle.Flat,
-            ForeColor = Color.White,
-            BackColor = Tema.Sidebar,
-            Font = Tema.Fonte,
-            Cursor = Cursors.Hand,
-            UseVisualStyleBackColor = false
-        };
-
-        btnSair.FlatAppearance.BorderSize = 0;
-        btnSair.FlatAppearance.MouseOverBackColor = Tema.SidebarHover;
-        btnSair.Click += (_, _) => Close();
-
-        topo.Controls.Add(lblUsuario);
-        topo.Controls.Add(btnSair);
+        // Último adicionado encosta primeiro na borda direita:
+        // Usuário fica à esquerda do Perfil
+        topo.Controls.Add(CriarEtiqueta("Usuário", usuarioLogado, Tema.Primaria));
+        topo.Controls.Add(CriarEtiqueta("Perfil", perfilLogado, CorDoPerfil(perfilLogado)));
         topo.Controls.Add(logo);
-
         Controls.Add(topo);
     }
+
+    // Etiqueta colorida (estilo "selo") com largura calculada pelo texto
+    private static Panel CriarEtiqueta(string rotulo, string valor, Color fundo)
+    {
+        var fonte = new Font("Segoe UI", 10.5F, FontStyle.Bold);
+        var texto = $"{rotulo}: {valor}";
+        int largura = TextRenderer.MeasureText(texto, fonte).Width + 28;
+
+        var lbl = new Label
+        {
+            Text = texto,
+            Dock = DockStyle.Fill,
+            Font = fonte,
+            ForeColor = Color.White,
+            BackColor = fundo,
+            TextAlign = ContentAlignment.MiddleCenter
+        };
+
+        return new Panel
+        {
+            Dock = DockStyle.Right,
+            Width = largura + 12,
+            Padding = new Padding(6, 10, 6, 10),
+            BackColor = Tema.Sidebar,
+            Controls = { lbl }
+        };
+    }
+
+    private static Color CorDoPerfil(string perfil) => perfil.Trim().ToLowerInvariant() switch
+    {
+        "administrador" or "admin" => Tema.Perigo,
+        "vendedor" => Tema.Sucesso,
+        "estoquista" => Tema.Alerta,
+        _ => Tema.Primaria
+    };
 
     // ==========================================
     // MENU LATERAL
@@ -161,11 +168,28 @@ public class FrmPrincipal : Form
         lista.Controls.Add(Item(
             "Alterar", "Editar e excluir cadastros",
             Icone.Alterar, MostrarAlterar));
+        var sair = new ItemMenu("Sair", "Voltar ao login", Icone.Sair, LarguraLateral - 1)
+        {
+            Dock = DockStyle.Bottom
+        };
+        sair.Clicado += Sair;
 
+        // Ordem: Fill primeiro; a borda por último para ocupar a altura toda
         lateral.Controls.Add(lista);
+        lateral.Controls.Add(sair);
         lateral.Controls.Add(borda);
-
         Controls.Add(lateral);
+    }
+
+    private void Sair()
+    {
+        var r = MessageBox.Show("Deseja sair e voltar para a tela de login?",
+            "Sair", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+        if (r == DialogResult.Yes)
+        {
+            Deslogou = true;
+            Close();
+        }
     }
 
     private ItemMenu Item(
@@ -287,8 +311,11 @@ public class FrmPrincipal : Form
                 () => { new FrmMovimentacaoEstoque("Saída").ShowDialog(this); }),
 
             new Atalho("Consulta Estoque", Tema.Alerta,
-                () => { new FrmConsultaEstoque().ShowDialog(this); })
-        }
+                () => { new FrmConsultaEstoque().ShowDialog(this); }),
+
+            new Atalho("Produtos", Tema.Primaria, 
+                () => { new FrmProdutos(ModoTela.Consulta).ShowDialog(); }),
+}
     ));
 
     // ==========================================
@@ -487,8 +514,8 @@ public class FrmPrincipal : Form
             new Atalho("Nova venda", Tema.Sucesso,
                 () => { new FrmNovaVenda().ShowDialog(this); }),
 
-            new Atalho("Produtos", Tema.Primaria,
-                () => { new FrmProdutos().ShowDialog(this); }),
+            new Atalho("Estoque", Tema.Primaria, 
+                () => { new FrmConsultaEstoque().ShowDialog(); }),
 
             new Atalho("Clientes", Tema.Primaria,
                 () => { new FrmClientes().ShowDialog(this); })
@@ -740,6 +767,11 @@ public class FrmPrincipal : Form
 
                 g.DrawLine(pen, 14, 6, 18, 10);
                 g.DrawLine(pen, 5, 15, 9, 19);
+                break;
+            case Icone.Sair: // porta com seta saindo
+                g.DrawLines(pen, P(10, 3, 4, 3, 4, 21, 10, 21)); // batente da porta
+                g.DrawLine(pen, 9, 12, 20, 12);                  // haste da seta
+                g.DrawLines(pen, P(16, 8, 20, 12, 16, 16));      // ponta da seta
                 break;
         }
 
