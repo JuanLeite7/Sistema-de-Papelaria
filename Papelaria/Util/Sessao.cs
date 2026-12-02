@@ -8,5 +8,7 @@ namespace Papelaria.Util
     {
         public static int UsuarioId { get; set; } = 1;   // 1 só para testar
         public static string UsuarioNome { get; set; } = "";
+        public static string UsuarioPerfil { get; set; } = "";
+
     }
 }
