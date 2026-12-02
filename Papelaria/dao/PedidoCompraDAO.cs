@@ -34,7 +34,8 @@ namespace Papelaria.DAO
 
             decimal valorTotal = pedido.Itens.Sum(item => item.Subtotal);
 
-            using (MySqlConnection conexao = new MySqlConnection(_connectionString))
+            using (MySqlConnection conexao =
+                new MySqlConnection(_connectionString))
             {
                 conexao.Open();
 
@@ -115,7 +116,8 @@ namespace Papelaria.DAO
         {
             List<PedidoCompra> pedidos = new List<PedidoCompra>();
 
-            using (MySqlConnection conexao = new MySqlConnection(_connectionString))
+            using (MySqlConnection conexao =
+                new MySqlConnection(_connectionString))
             {
                 string sql = @"
                     SELECT id_pedido
@@ -128,10 +130,21 @@ namespace Papelaria.DAO
 
                     using (MySqlDataReader reader = comando.ExecuteReader())
                     {
+                        List<int> ids = new List<int>();
+
                         while (reader.Read())
                         {
-                            int id = Convert.ToInt32(reader["id_pedido"]);
-                            pedidos.Add(ObterPorId(id)!);
+                            ids.Add(Convert.ToInt32(reader["id_pedido"]));
+                        }
+
+                        reader.Close();
+
+                        foreach (int id in ids)
+                        {
+                            PedidoCompra? pedido = ObterPorId(id);
+
+                            if (pedido != null)
+                                pedidos.Add(pedido);
                         }
                     }
                 }
@@ -145,7 +158,8 @@ namespace Papelaria.DAO
         {
             PedidoCompra? pedido = null;
 
-            using (MySqlConnection conexao = new MySqlConnection(_connectionString))
+            using (MySqlConnection conexao =
+                new MySqlConnection(_connectionString))
             {
                 string sql = @"
                     SELECT id_pedido, id_fornecedor, id_usuario,
@@ -190,7 +204,8 @@ namespace Papelaria.DAO
         {
             List<ItemPedidoCompra> itens = new List<ItemPedidoCompra>();
 
-            using (MySqlConnection conexao = new MySqlConnection(_connectionString))
+            using (MySqlConnection conexao =
+                new MySqlConnection(_connectionString))
             {
                 string sql = @"
                     SELECT id_item_pedido, id_pedido, id_produto,
@@ -224,7 +239,7 @@ namespace Papelaria.DAO
             return itens;
         }
 
-        // Atualiza o status do pedido
+        // Atualiza o status do pedido e registra a movimentação do estoque
         public void AtualizarStatus(int pedidoId, string novoStatus)
         {
             novoStatus = novoStatus.ToUpperInvariant();
@@ -236,7 +251,8 @@ namespace Papelaria.DAO
                 throw new Exception("Status do pedido inválido.");
             }
 
-            using (MySqlConnection conexao = new MySqlConnection(_connectionString))
+            using (MySqlConnection conexao =
+                new MySqlConnection(_connectionString))
             {
                 conexao.Open();
 
@@ -245,9 +261,11 @@ namespace Papelaria.DAO
                     try
                     {
                         string statusAtual;
+                        int usuarioId;
 
+                        // Busca o status e o usuário responsável pelo pedido
                         string sqlBusca = @"
-                            SELECT status
+                            SELECT status, id_usuario
                             FROM PedidosCompra
                             WHERE id_pedido = @id
                             FOR UPDATE;";
@@ -257,17 +275,21 @@ namespace Papelaria.DAO
                         {
                             comando.Parameters.AddWithValue("@id", pedidoId);
 
-                            object? resultado = comando.ExecuteScalar();
+                            using (MySqlDataReader reader = comando.ExecuteReader())
+                            {
+                                if (!reader.Read())
+                                    throw new Exception("Pedido não encontrado.");
 
-                            if (resultado == null)
-                                throw new Exception("Pedido não encontrado.");
-
-                            statusAtual = resultado.ToString()!;
+                                statusAtual = reader["status"].ToString()!;
+                                usuarioId = Convert.ToInt32(reader["id_usuario"]);
+                            }
                         }
 
                         if (statusAtual != "PENDENTE")
+                        {
                             throw new Exception(
                                 "Somente pedidos pendentes podem ser atualizados.");
+                        }
 
                         if (novoStatus == "RECEBIDO")
                         {
@@ -276,6 +298,8 @@ namespace Papelaria.DAO
                                 FROM ItensPedidoCompra
                                 WHERE id_pedido = @pedido;";
 
+                            List<(int ProdutoId, int Quantidade)> itens = new();
+
                             using (MySqlCommand comando = new MySqlCommand(
                                 sqlItens, conexao, transacao))
                             {
@@ -283,8 +307,6 @@ namespace Papelaria.DAO
 
                                 using (MySqlDataReader reader = comando.ExecuteReader())
                                 {
-                                    List<(int ProdutoId, int Quantidade)> itens = new();
-
                                     while (reader.Read())
                                     {
                                         itens.Add((
@@ -292,36 +314,71 @@ namespace Papelaria.DAO
                                             Convert.ToInt32(reader["quantidade"])
                                         ));
                                     }
+                                }
+                            }
 
-                                    reader.Close();
+                            if (itens.Count == 0)
+                                throw new Exception(
+                                    "Este pedido não possui produtos cadastrados.");
 
-                                    foreach (var item in itens)
+                            foreach (var item in itens)
+                            {
+                                // Atualiza a quantidade atual do estoque
+                                string sqlEstoque = @"
+                                    UPDATE Estoque
+                                    SET quantidade_atual =
+                                        quantidade_atual + @quantidade
+                                    WHERE id_produto = @produto;";
+
+                                using (MySqlCommand estoque = new MySqlCommand(
+                                    sqlEstoque, conexao, transacao))
+                                {
+                                    estoque.Parameters.AddWithValue(
+                                        "@quantidade", item.Quantidade);
+
+                                    estoque.Parameters.AddWithValue(
+                                        "@produto", item.ProdutoId);
+
+                                    int linhas = estoque.ExecuteNonQuery();
+
+                                    if (linhas == 0)
                                     {
-                                        string sqlEstoque = @"
-                                            UPDATE Estoque
-                                            SET quantidade_atual = quantidade_atual + @quantidade
-                                            WHERE id_produto = @produto;";
-
-                                        using (MySqlCommand estoque = new MySqlCommand(
-                                            sqlEstoque, conexao, transacao))
-                                        {
-                                            estoque.Parameters.AddWithValue(
-                                                "@quantidade", item.Quantidade);
-
-                                            estoque.Parameters.AddWithValue(
-                                                "@produto", item.ProdutoId);
-
-                                            int linhas = estoque.ExecuteNonQuery();
-
-                                            if (linhas == 0)
-                                                throw new Exception(
-                                                    "Não foi encontrado estoque para um dos produtos.");
-                                        }
+                                        throw new Exception(
+                                            "Não foi encontrado estoque para um dos produtos.");
                                     }
+                                }
+
+                                // Registra a entrada no histórico de movimentações
+                                string sqlMovimentacao = @"
+                                    INSERT INTO MovimentacoesEstoque
+                                    (id_produto, id_usuario, id_pedido,
+                                     tipo, quantidade, motivo)
+                                    VALUES
+                                    (@produto, @usuario, @pedido,
+                                     'ENTRADA', @quantidade,
+                                     'Recebimento de pedido de compra');";
+
+                                using (MySqlCommand movimentacao = new MySqlCommand(
+                                    sqlMovimentacao, conexao, transacao))
+                                {
+                                    movimentacao.Parameters.AddWithValue(
+                                        "@produto", item.ProdutoId);
+
+                                    movimentacao.Parameters.AddWithValue(
+                                        "@usuario", usuarioId);
+
+                                    movimentacao.Parameters.AddWithValue(
+                                        "@pedido", pedidoId);
+
+                                    movimentacao.Parameters.AddWithValue(
+                                        "@quantidade", item.Quantidade);
+
+                                    movimentacao.ExecuteNonQuery();
                                 }
                             }
                         }
 
+                        // Atualiza o status do pedido
                         string sqlAtualiza = @"
                             UPDATE PedidosCompra
                             SET status = @status
@@ -332,6 +389,7 @@ namespace Papelaria.DAO
                         {
                             comando.Parameters.AddWithValue("@status", novoStatus);
                             comando.Parameters.AddWithValue("@id", pedidoId);
+
                             comando.ExecuteNonQuery();
                         }
 

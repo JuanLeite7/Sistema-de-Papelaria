@@ -9,9 +9,14 @@ namespace Papelaria.Forms;
 public class FrmProdutos : Form
 {
     // ---------- CONTROLES ----------
+    public enum ModoTela { Consulta, Cadastro }
 
     private readonly ProdutoDAO dao =
         new ProdutoDAO(ConexaoMySQL.ConnectionString);
+
+    private readonly ModoTela modo;
+    private Control cardLista = null!;
+    private Control cardForm = null!;
 
     private readonly TextBox txtPesquisa = new()
     {
@@ -69,9 +74,12 @@ public class FrmProdutos : Form
 
     // ---------- CONSTRUTOR ----------
 
-    public FrmProdutos()
+    public FrmProdutos(ModoTela modo = ModoTela.Cadastro)
     {
-        Text = "Cadastro de Produtos";
+
+        this.modo = modo;
+
+        Text = modo == ModoTela.Consulta ? "Consulta de Produtos" : "Cadastro de Produtos";
         Font = Tema.Fonte;
         BackColor = Tema.Fundo;
 
@@ -87,6 +95,9 @@ public class FrmProdutos : Form
         CarregarGrid();
 
         LimparCampos();
+
+        AplicarModo();
+
     }
 
     // ---------- CATEGORIAS ----------
@@ -114,16 +125,33 @@ public class FrmProdutos : Form
 
     private void MontarTela()
     {
-        Controls.Add(
-            Tema.Cabecalho(
-                "Produtos",
-                "Cadastro, consulta e controle de produtos"
-            )
-        );
+        var cabecalho = Tema.Cabecalho(
+    modo == ModoTela.Consulta ? "Consulta de Produtos" : "Produtos",
+    modo == ModoTela.Consulta
+        ? "Pesquise e filtre os produtos cadastrados"
+        : "Cadastro, consulta e controle de produtos"
+);
+
+        if (modo == ModoTela.Consulta)
+        {
+            var btnNovoProduto = Tema.Botao("+ Novo produto", Tema.Sucesso, 690, 16, 180, 40);
+            btnNovoProduto.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnNovoProduto.Click += (_, _) =>
+            {
+                using var f = new FrmProdutos(ModoTela.Cadastro);
+                f.ShowDialog(this);
+                CarregarGrid();   // atualiza a lista ao voltar
+            };
+            cabecalho.Controls.Add(btnNovoProduto);
+            btnNovoProduto.BringToFront();   // <- faltava isso
+        }
+
+        Controls.Add(cabecalho);
+
 
         // CARTÃO DA LISTA
 
-        var cardLista = Tema.Cartao(20, 92, 860, 320);
+        cardLista = Tema.Cartao(20, 92, 860, 320);
 
         cardLista.Anchor =
             AnchorStyles.Top |
@@ -140,6 +168,19 @@ public class FrmProdutos : Form
         cardLista.Controls.Add(
             Tema.Rotulo("Categoria", 370, 6)
         );
+
+        if (modo == ModoTela.Consulta)
+        {
+            var btnNovoProduto = Tema.Botao("+ Novo produto", Tema.Sucesso, 690, 22, 155, 34);
+            btnNovoProduto.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnNovoProduto.Click += (_, _) =>
+            {
+                using var f = new FrmProdutos(ModoTela.Cadastro);
+                f.ShowDialog(this);
+                CarregarGrid();
+            };
+            cardLista.Controls.Add(btnNovoProduto);
+        }
 
         // CAMPOS DE FILTRO
 
@@ -181,7 +222,7 @@ public class FrmProdutos : Form
 
         // CARTÃO DO FORMULÁRIO
 
-        var cardForm = Tema.Cartao(20, 425, 860, 285);
+        cardForm = Tema.Cartao(20, 425, 860, 285);
 
         cardForm.Anchor =
             AnchorStyles.Bottom |
@@ -543,5 +584,22 @@ public class FrmProdutos : Form
     private void ExcluirProduto(int id)
     {
         dao.Excluir(id);
+    }
+
+
+    private void AplicarModo()
+    {
+        if (modo != ModoTela.Consulta)
+            return;
+
+        // Esconde o formulário de edição
+        cardForm.Visible = false;
+
+        // A lista ocupa o espaço que sobrou (a grade acompanha por causa do Anchor)
+        cardLista.Height = ClientSize.Height - cardLista.Top - 20;
+
+        // Só leitura
+        grid.ReadOnly = true;
+        grid.MultiSelect = false;
     }
 }

@@ -46,7 +46,6 @@ public class FrmLogin : Form
 
         Tema.Campo(txtUsuario, 50, 150, 360).Font = new Font("Segoe UI", 12F);
         Tema.Campo(txtSenha, 50, 215, 360).Font = new Font("Segoe UI", 12F);
-        direita.Controls.AddRange(new Control[] { txtUsuario, txtSenha, btnEntrar });
         direita.Controls.AddRange(new Control[] { txtUsuario, txtSenha, btnEntrar, btnSair });
 
         // ----- Lado esquerdo: identidade visual -----
@@ -109,7 +108,6 @@ public class FrmLogin : Form
 
         Sessao.UsuarioId = usuario.Id;
         Sessao.UsuarioNome = usuario.Nome;
-        Sessao.UsuarioPerfil = usuario.Perfil;
 
         var principal = new FrmPrincipal(usuario.Nome, usuario.Perfil);
 

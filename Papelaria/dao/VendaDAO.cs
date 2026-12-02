@@ -243,9 +243,33 @@ namespace Papelaria.DAO
                                 throw new Exception(
                                     $"Não foi possível atualizar o estoque de {item.ProdutoNome}.");
                         }
+
+                        // 6. REGISTRAR SAÍDA NO HISTÓRICO
+                        string sqlMovimentacao = @"
+                            INSERT INTO MovimentacoesEstoque
+                            (id_produto, id_usuario, id_pedido,
+                             tipo, quantidade, motivo)
+                            VALUES
+                            (@produto, @usuario, NULL,
+                             'SAIDA', @quantidade, 'Venda realizada');";
+
+                        using (MySqlCommand movimentacao = new MySqlCommand(
+                            sqlMovimentacao, conexao, transacao))
+                        {
+                            movimentacao.Parameters.Add("@produto", MySqlDbType.Int32)
+                                .Value = item.ProdutoId;
+
+                            movimentacao.Parameters.Add("@usuario", MySqlDbType.Int32)
+                                .Value = usuarioId;
+
+                            movimentacao.Parameters.Add("@quantidade", MySqlDbType.Int32)
+                                .Value = item.Quantidade;
+
+                            movimentacao.ExecuteNonQuery();
+                        }
                     }
 
-                    // 6. CONFIRMAR
+                    // 7. CONFIRMAR
                     transacao.Commit();
 
                     venda.Status = "CONCLUIDA";
@@ -775,7 +799,7 @@ namespace Papelaria.DAO
         public void CancelarVenda(int vendaId)
         {
             string sqlVerificar = @"
-                SELECT status
+                SELECT status, id_usuario
                 FROM Vendas
                 WHERE id_venda = @id
                 FOR UPDATE";
@@ -806,21 +830,26 @@ namespace Papelaria.DAO
                     conexao.Open();
                     transacao = conexao.BeginTransaction();
 
-                    // 1. VERIFICAR VENDA
+                    // 1. VERIFICAR VENDA E IDENTIFICAR O USUÁRIO
+                    int usuarioId;
+
                     using (MySqlCommand verificar = new MySqlCommand(
                         sqlVerificar, conexao, transacao))
                     {
                         verificar.Parameters.Add("@id", MySqlDbType.Int32)
                             .Value = vendaId;
 
-                        object resultado = verificar.ExecuteScalar();
+                        using (MySqlDataReader reader = verificar.ExecuteReader())
+                        {
+                            if (!reader.Read())
+                                throw new Exception("Venda não encontrada.");
 
-                        if (resultado == null)
-                            throw new Exception("Venda não encontrada.");
+                            if (reader["status"].ToString() != "CONCLUIDA")
+                                throw new Exception(
+                                    "Esta venda já está cancelada ou não foi concluída.");
 
-                        if (Convert.ToString(resultado) != "CONCLUIDA")
-                            throw new Exception(
-                                "Esta venda já está cancelada.");
+                            usuarioId = Convert.ToInt32(reader["id_usuario"]);
+                        }
                     }
 
                     // 2. BUSCAR ITENS DA VENDA
@@ -845,7 +874,10 @@ namespace Papelaria.DAO
                         }
                     }
 
-                    // 3. DEVOLVER QUANTIDADES AO ESTOQUE
+                    if (itens.Count == 0)
+                        throw new Exception("A venda não possui itens para devolver.");
+
+                    // 3. DEVOLVER QUANTIDADES E REGISTRAR ENTRADAS
                     foreach (var item in itens)
                     {
                         using (MySqlCommand estoque = new MySqlCommand(
@@ -860,6 +892,29 @@ namespace Papelaria.DAO
                             if (estoque.ExecuteNonQuery() != 1)
                                 throw new Exception(
                                     "Não foi possível devolver um produto ao estoque.");
+                        }
+
+                        string sqlMovimentacao = @"
+                            INSERT INTO MovimentacoesEstoque
+                            (id_produto, id_usuario, id_pedido,
+                             tipo, quantidade, motivo)
+                            VALUES
+                            (@produto, @usuario, NULL,
+                             'ENTRADA', @quantidade, 'Cancelamento de venda');";
+
+                        using (MySqlCommand movimentacao = new MySqlCommand(
+                            sqlMovimentacao, conexao, transacao))
+                        {
+                            movimentacao.Parameters.Add("@produto", MySqlDbType.Int32)
+                                .Value = item.ProdutoId;
+
+                            movimentacao.Parameters.Add("@usuario", MySqlDbType.Int32)
+                                .Value = usuarioId;
+
+                            movimentacao.Parameters.Add("@quantidade", MySqlDbType.Int32)
+                                .Value = item.Quantidade;
+
+                            movimentacao.ExecuteNonQuery();
                         }
                     }
 
@@ -897,7 +952,6 @@ namespace Papelaria.DAO
                     transacao?.Dispose();
                 }
             }
-
         }
 
 
