@@ -33,5 +33,27 @@ bld/
 [Ll]og/
 [Ll]ogs/
 
-# Visual Studio 2015/2017 cache/options directory
+# Arquivos temporários do Visual Studio
 .vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Arquivos gerados pelo .NET
+bin/
+obj/
+
+# Arquivos de compilação
+Debug/
+Release/
+x64/
+x86/
+
+# Arquivos temporários
+*.cache
+*.log
+
+# Configurações locais
+*.csproj.user
+/.vs/slnx.sqlite

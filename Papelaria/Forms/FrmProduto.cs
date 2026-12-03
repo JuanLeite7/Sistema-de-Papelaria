@@ -629,3 +629,4 @@ public class FrmProdutos : Form
         grid.MultiSelect = false;
     }
 }
+}
