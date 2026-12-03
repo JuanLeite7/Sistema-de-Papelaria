@@ -166,7 +166,7 @@ public class FrmPrincipal : Form
             Icone.Estoque, MostrarEstoque));
 
         lista.Controls.Add(Item(
-            "Cadastro", "Clientes, Produtos, Fornecedores",
+            "Cadastro", "Clientes, Produtos, Fornecedores...",
             Icone.Cadastro, MostrarCadastro));
 
         lista.Controls.Add(Item(
@@ -344,7 +344,10 @@ public class FrmPrincipal : Form
                 () => { new FrmCategorias().ShowDialog(this); }),
 
             new Atalho("Usuários", Tema.Primaria,
-                () => { new FrmUsuarios().ShowDialog(this); })
+                () => { new FrmUsuarios().ShowDialog(this); }),
+
+            new Atalho("Promoções", Tema.Primaria,
+                () =>       { new FrmPromocoes(FrmPromocoes.ModoTela.Cadastro).ShowDialog(this); }),
         }
     ));
 
@@ -370,7 +373,10 @@ public class FrmPrincipal : Form
             () => { new FrmCategorias(ModoCadastro.Edicao).ShowDialog(this); }),
 
         new Atalho("Usuários", Tema.Primaria,
-            () => { new FrmUsuarios(ModoCadastro.Edicao).ShowDialog(this); })
+            () => { new FrmUsuarios(ModoCadastro.Edicao).ShowDialog(this); }),
+
+         new Atalho("Promoções", Tema.Primaria,
+            () => { new FrmPromocoes(FrmPromocoes.ModoTela.Edicao).ShowDialog(this); }),
      }
     ));
 

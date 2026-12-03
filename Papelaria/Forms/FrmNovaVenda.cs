@@ -59,6 +59,34 @@ public class FrmNovaVenda : Form
     private readonly Button btnLimpar = Tema.Botao("Limpar tudo", Tema.Alerta, 355, 95, 130, 42);
     private readonly Button btnFechar = Tema.Botao("Fechar", Tema.Neutro, 825, 95, 120, 42);
 
+    private readonly ComboBox cmbPromocao = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly PromocaoDAO promocaoDao = new(ConexaoMySQL.ConnectionString);
+    private bool aplicandoPromocao;
+
+    private sealed class OpcaoPromocao
+    {
+        public Promocao? Promocao { get; init; }
+
+        public override string ToString() =>
+            Promocao == null
+                ? "Sem promoção"
+                : $"{Promocao.Nome} ({Promocao.PercentualDesconto:0.##}%)";
+    }
+
+    private Promocao? PromocaoSelecionada =>
+        (cmbPromocao.SelectedItem as OpcaoPromocao)?.Promocao;
+
+    private void CarregarPromocoes()
+    {
+        cmbPromocao.Items.Clear();
+        cmbPromocao.Items.Add(new OpcaoPromocao());
+
+        foreach (var p in promocaoDao.ListarVigentes())
+            cmbPromocao.Items.Add(new OpcaoPromocao { Promocao = p });
+
+        cmbPromocao.SelectedIndex = 0;
+    }
+
     private readonly VendaDAO vendaDao = new(ConexaoMySQL.ConnectionString);
 
     public FrmNovaVenda(int vendaPendenteId = 0)
@@ -72,6 +100,7 @@ public class FrmNovaVenda : Form
 
         CarregarClientes();
         CarregarProdutos();
+        CarregarPromocoes();
         MontarTela();
         NovaVenda();
 
@@ -171,25 +200,27 @@ public class FrmNovaVenda : Form
         cmbParcelas.Visible = false;
 
         cardTotais.Controls.Add(Tema.Rotulo("Forma de pagamento *", 15, 15));
-        cardTotais.Controls.Add(Tema.Rotulo("Parcelamento", 250, 15));
-        cardTotais.Controls.Add(Tema.Rotulo("Desconto (R$)", 390, 15));
+        cardTotais.Controls.Add(Tema.Rotulo("Parcelamento", 215, 15));
+        cardTotais.Controls.Add(Tema.Rotulo("Promoção", 330, 15));
+        cardTotais.Controls.Add(Tema.Rotulo("Desconto (R$)", 545, 15));
 
-        Tema.Posicionar(cmbPagamento, 15, 38, 220);
-        Tema.Posicionar(cmbParcelas, 250, 38, 120);
-        Tema.Posicionar(nudDesconto, 390, 38, 130);
+        Tema.Posicionar(cmbPagamento, 15, 38, 190);
+        Tema.Posicionar(cmbParcelas, 215, 38, 100);
+        Tema.Posicionar(cmbPromocao, 330, 38, 200);
+        Tema.Posicionar(nudDesconto, 545, 38, 110);
 
-        lblValorParcela.Location = new Point(250, 68);
+        lblValorParcela.Location = new Point(215, 68);
         lblValorParcela.Visible = false;
         lblValorParcela.AutoSize = true;
 
-        lblSubtotal.Location = new Point(560, 18);
-        lblTotal.Location = new Point(558, 40);
+        lblSubtotal.Location = new Point(675, 18);
+        lblTotal.Location = new Point(673, 40);
 
         btnFechar.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 
         cardTotais.Controls.AddRange(new Control[]
         {
-            cmbPagamento, cmbParcelas, nudDesconto, lblValorParcela,
+            cmbPagamento, cmbParcelas, cmbPromocao, nudDesconto, lblValorParcela,
             lblSubtotal, lblTotal, btnFinalizar, btnSalvar,
             btnRemover, btnLimpar, btnFechar
         });
@@ -215,8 +246,27 @@ public class FrmNovaVenda : Form
         btnSalvar.Click += BtnSalvar_Click;
         btnNovoCliente.Click += BtnNovoCliente_Click;
 
+        cmbPromocao.SelectedIndexChanged += (_, _) =>
+        {
+            if (carregando) return;
+
+            alterado = true;
+
+            if (PromocaoSelecionada == null)
+            {
+                // voltou para "Sem promoção": zera e libera o desconto manual
+                aplicandoPromocao = true;
+                nudDesconto.Value = 0;
+                aplicandoPromocao = false;
+            }
+
+            RecalcularTotais();
+        };
+
         nudDesconto.ValueChanged += (_, _) =>
         {
+            if (aplicandoPromocao) return;
+
             if (!carregando)
                 alterado = true;
             RecalcularTotais();
@@ -331,6 +381,23 @@ public class FrmNovaVenda : Form
     {
         decimal subtotal = carrinho.Sum(i => i.Subtotal);
         nudDesconto.Maximum = subtotal;
+
+        var promo = PromocaoSelecionada;
+
+        // Com promoção o desconto é automático; sem promoção, manual
+        nudDesconto.Enabled = promo == null;
+
+        if (promo != null)
+        {
+            decimal desconto = Math.Round(
+                subtotal * promo.PercentualDesconto / 100m,
+                2, MidpointRounding.AwayFromZero);
+
+            aplicandoPromocao = true;
+            nudDesconto.Value = Math.Min(desconto, nudDesconto.Maximum);
+            aplicandoPromocao = false;
+        }
+
         decimal total = subtotal - nudDesconto.Value;
 
         lblSubtotal.Text = $"Subtotal: {subtotal:C2}";
@@ -350,6 +417,7 @@ public class FrmNovaVenda : Form
         cmbProduto.SelectedIndex = -1;
         cmbPagamento.SelectedIndex = -1;
         cmbParcelas.SelectedIndex = 0;
+        cmbPromocao.SelectedIndex = 0;
         nudQtd.Value = 1;
         nudDesconto.Value = 0;
 

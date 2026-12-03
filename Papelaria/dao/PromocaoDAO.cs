@@ -227,5 +227,15 @@ namespace Papelaria.DAO
             if (promocao.DataFim < promocao.DataInicio)
                 throw new Exception("A data final não pode ser anterior à data inicial.");
         }
+
+        // Promoções ativas e dentro do período de hoje
+        public List<Promocao> ListarVigentes()
+        {
+            DateTime hoje = DateTime.Today;
+
+            return ListarAtivas()
+                .Where(p => p.DataInicio.Date <= hoje && p.DataFim.Date >= hoje)
+                .ToList();
+        }
     }
 }

@@ -57,4 +57,3 @@ x86/
 # Configurações locais
 *.csproj.user
 /.vs/slnx.sqlite
-/Papelaria/ConexaoMySql/ConexaoMYSql.cs
