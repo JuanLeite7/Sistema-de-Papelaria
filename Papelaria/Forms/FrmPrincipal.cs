@@ -256,9 +256,6 @@ public class FrmPrincipal : Form
             new Atalho("Nova venda", Tema.Sucesso,
                 () => { new FrmNovaVenda().ShowDialog(this); }),
 
-            new Atalho("Devolução", Tema.Alerta,
-                () => { EmConstrucao("Devolução"); }),
-
             new Atalho("Histórico", Tema.Primaria,
                 () => { new FrmHistoricoVendas().ShowDialog(this); }),
 
