@@ -1,5 +1,6 @@
 ﻿using MySqlConnector;
 using Papelaria.Model;
+using static Papelaria.Model.VendaResumo;
 
 namespace Papelaria.DAO
 {
@@ -13,8 +14,11 @@ namespace Papelaria.DAO
         }
 
         // CONVERTER FORMA DE PAGAMENTO PARA O BANCO
-        private string ConverterPagamento(string pagamento)
+        private string? ConverterPagamento(string? pagamento)
         {
+            if (string.IsNullOrWhiteSpace(pagamento))
+                return null;
+
             return pagamento.Trim().ToUpperInvariant() switch
             {
                 "DINHEIRO" => "DINHEIRO",
@@ -28,8 +32,11 @@ namespace Papelaria.DAO
         }
 
         // CONVERTER FORMA DE PAGAMENTO PARA A TELA
-        private string ConverterPagamentoParaTela(string pagamento)
+        private string ConverterPagamentoParaTela(string? pagamento)
         {
+            if (string.IsNullOrWhiteSpace(pagamento))
+                return "";
+
             return pagamento switch
             {
                 "DINHEIRO" => "Dinheiro",
@@ -40,15 +47,32 @@ namespace Papelaria.DAO
             };
         }
 
+
+        private void Exec(
+            MySqlConnection conexao,
+            MySqlTransaction transacao,
+            string sql,
+            params (string Nome, MySqlDbType Tipo, object? Valor)[] parametros)
+        {
+            using (MySqlCommand comando = new MySqlCommand(
+                sql, conexao, transacao))
+            {
+                foreach (var p in parametros)
+                {
+                    comando.Parameters.Add(p.Nome, p.Tipo).Value =
+                        p.Valor ?? DBNull.Value;
+                }
+
+                comando.ExecuteNonQuery();
+            }
+        }
+
         // REGISTRAR VENDA COM TRANSAÇÃO
+
         public void Registrar(Venda venda, int usuarioId)
         {
             if (venda.Itens == null || venda.Itens.Count == 0)
                 throw new Exception("A venda precisa possuir pelo menos um item.");
-
-            if (venda.Total < 0 || venda.Desconto < 0 ||
-                venda.Desconto > venda.Subtotal)
-                throw new Exception("Valores da venda inválidos.");
 
             if (venda.Itens.Any(i => i.Quantidade <= 0 ||
                 i.PrecoUnitario < 0))
@@ -56,41 +80,44 @@ namespace Papelaria.DAO
 
             if (venda.Itens.GroupBy(i => i.ProdutoId)
                 .Any(g => g.Count() > 1))
-                throw new Exception("Existem produtos duplicados nos itens da venda.");
+                throw new Exception("Existem produtos duplicados.");
 
             decimal subtotalCalculado = venda.Itens.Sum(i => i.Subtotal);
 
-            if (subtotalCalculado != venda.Subtotal ||
-                venda.Total != venda.Subtotal - venda.Desconto)
-                throw new Exception("Os valores da venda não conferem.");
+            if (venda.Desconto < 0 ||
+                venda.Desconto > subtotalCalculado)
+                throw new Exception("Desconto inválido.");
+
+            venda.Subtotal = subtotalCalculado;
+            venda.Total = venda.Subtotal - venda.Desconto;
 
             string sqlVenda = @"
-                INSERT INTO Vendas
-                (id_cliente, id_usuario, data_venda,
-                 valor_total, forma_pagamento, status)
-                VALUES
-                (@cliente, @usuario, @data,
-                 @total, @pagamento, 'CONCLUIDA')";
+        INSERT INTO Vendas
+        (id_cliente, id_usuario, data_venda,
+         valor_total, forma_pagamento, status)
+        VALUES
+        (@cliente, @usuario, @data,
+         @total, @pagamento, 'CONCLUIDA')";
 
             string sqlVerificarEstoque = @"
-                SELECT quantidade_atual
-                FROM Estoque
-                WHERE id_produto = @produto
-                FOR UPDATE";
+        SELECT quantidade_atual
+        FROM Estoque
+        WHERE id_produto = @produto
+        FOR UPDATE";
 
             string sqlItem = @"
-                INSERT INTO ItensVenda
-                (id_venda, id_produto, quantidade,
-                 preco_unitario, desconto)
-                VALUES
-                (@venda, @produto, @quantidade,
-                 @preco, @desconto)";
+        INSERT INTO ItensVenda
+        (id_venda, id_produto, quantidade,
+         preco_unitario, desconto)
+        VALUES
+        (@venda, @produto, @quantidade,
+         @preco, @desconto)";
 
             string sqlBaixarEstoque = @"
-                UPDATE Estoque
-                SET quantidade_atual = quantidade_atual - @quantidade
-                WHERE id_produto = @produto
-                AND quantidade_atual >= @quantidade";
+        UPDATE Estoque
+        SET quantidade_atual = quantidade_atual - @quantidade
+        WHERE id_produto = @produto
+        AND quantidade_atual >= @quantidade";
 
             using (MySqlConnection conexao =
                 new MySqlConnection(_connectionString))
@@ -102,26 +129,27 @@ namespace Papelaria.DAO
                     conexao.Open();
                     transacao = conexao.BeginTransaction();
 
-                    // 1. VERIFICAR ESTOQUE DE TODOS OS PRODUTOS
+                    // 1. VERIFICAR ESTOQUE
                     foreach (var item in venda.Itens)
                     {
                         using (MySqlCommand verificar = new MySqlCommand(
                             sqlVerificarEstoque, conexao, transacao))
                         {
-                            verificar.Parameters.Add("@produto", MySqlDbType.Int32)
-                                .Value = item.ProdutoId;
+                            verificar.Parameters.Add("@produto",
+                                MySqlDbType.Int32).Value = item.ProdutoId;
 
                             object resultado = verificar.ExecuteScalar();
 
-                            if (resultado == null)
+                            if (resultado == null ||
+                                resultado == DBNull.Value)
                                 throw new Exception(
                                     $"Produto {item.ProdutoNome} não possui registro de estoque.");
 
-                            int quantidadeDisponivel = Convert.ToInt32(resultado);
+                            int disponivel = Convert.ToInt32(resultado);
 
-                            if (quantidadeDisponivel < item.Quantidade)
+                            if (disponivel < item.Quantidade)
                                 throw new Exception(
-                                    $"Estoque insuficiente para o produto {item.ProdutoNome}.");
+                                    $"Estoque insuficiente para {item.ProdutoNome}.");
                         }
                     }
 
@@ -143,7 +171,8 @@ namespace Papelaria.DAO
                             .Value = venda.Total;
 
                         comando.Parameters.Add("@pagamento", MySqlDbType.VarChar)
-                            .Value = ConverterPagamento(venda.FormaPagamento);
+                            .Value = (object?)ConverterPagamento(venda.FormaPagamento)
+                            ?? DBNull.Value;
 
                         comando.ExecuteNonQuery();
 
@@ -159,38 +188,43 @@ namespace Papelaria.DAO
 
                         decimal descontoItem;
 
-                        if (i == venda.Itens.Count - 1)
+                        if (venda.Subtotal == 0)
                         {
-                            descontoItem = venda.Desconto - descontoAcumulado;
+                            descontoItem = 0m;
+                        }
+                        else if (i == venda.Itens.Count - 1)
+                        {
+                            descontoItem =
+                                venda.Desconto - descontoAcumulado;
                         }
                         else
                         {
                             descontoItem = Math.Round(
-                                venda.Desconto * item.Subtotal /
-                                venda.Subtotal, 2,
+                                venda.Desconto * item.Subtotal / venda.Subtotal,
+                                2,
                                 MidpointRounding.AwayFromZero);
 
                             descontoAcumulado += descontoItem;
                         }
 
-                        // 4. INSERIR ITEM DA VENDA
+                        // 4. INSERIR ITEM
                         using (MySqlCommand comandoItem = new MySqlCommand(
                             sqlItem, conexao, transacao))
                         {
-                            comandoItem.Parameters.Add("@venda", MySqlDbType.Int32)
-                                .Value = venda.Id;
+                            comandoItem.Parameters.Add("@venda",
+                                MySqlDbType.Int32).Value = venda.Id;
 
-                            comandoItem.Parameters.Add("@produto", MySqlDbType.Int32)
-                                .Value = item.ProdutoId;
+                            comandoItem.Parameters.Add("@produto",
+                                MySqlDbType.Int32).Value = item.ProdutoId;
 
-                            comandoItem.Parameters.Add("@quantidade", MySqlDbType.Int32)
-                                .Value = item.Quantidade;
+                            comandoItem.Parameters.Add("@quantidade",
+                                MySqlDbType.Int32).Value = item.Quantidade;
 
-                            comandoItem.Parameters.Add("@preco", MySqlDbType.Decimal)
-                                .Value = item.PrecoUnitario;
+                            comandoItem.Parameters.Add("@preco",
+                                MySqlDbType.Decimal).Value = item.PrecoUnitario;
 
-                            comandoItem.Parameters.Add("@desconto", MySqlDbType.Decimal)
-                                .Value = descontoItem;
+                            comandoItem.Parameters.Add("@desconto",
+                                MySqlDbType.Decimal).Value = descontoItem;
 
                             comandoItem.ExecuteNonQuery();
                         }
@@ -199,20 +233,46 @@ namespace Papelaria.DAO
                         using (MySqlCommand estoque = new MySqlCommand(
                             sqlBaixarEstoque, conexao, transacao))
                         {
-                            estoque.Parameters.Add("@quantidade", MySqlDbType.Int32)
-                                .Value = item.Quantidade;
+                            estoque.Parameters.Add("@quantidade",
+                                MySqlDbType.Int32).Value = item.Quantidade;
 
-                            estoque.Parameters.Add("@produto", MySqlDbType.Int32)
-                                .Value = item.ProdutoId;
+                            estoque.Parameters.Add("@produto",
+                                MySqlDbType.Int32).Value = item.ProdutoId;
 
                             if (estoque.ExecuteNonQuery() != 1)
                                 throw new Exception(
                                     $"Não foi possível atualizar o estoque de {item.ProdutoNome}.");
                         }
+
+                        // 6. REGISTRAR SAÍDA NO HISTÓRICO
+                        string sqlMovimentacao = @"
+                            INSERT INTO MovimentacoesEstoque
+                            (id_produto, id_usuario, id_pedido,
+                             tipo, quantidade, motivo)
+                            VALUES
+                            (@produto, @usuario, NULL,
+                             'SAIDA', @quantidade, 'Venda realizada');";
+
+                        using (MySqlCommand movimentacao = new MySqlCommand(
+                            sqlMovimentacao, conexao, transacao))
+                        {
+                            movimentacao.Parameters.Add("@produto", MySqlDbType.Int32)
+                                .Value = item.ProdutoId;
+
+                            movimentacao.Parameters.Add("@usuario", MySqlDbType.Int32)
+                                .Value = usuarioId;
+
+                            movimentacao.Parameters.Add("@quantidade", MySqlDbType.Int32)
+                                .Value = item.Quantidade;
+
+                            movimentacao.ExecuteNonQuery();
+                        }
                     }
 
-                    // 6. CONFIRMAR TODAS AS OPERAÇÕES
+                    // 7. CONFIRMAR
                     transacao.Commit();
+
+                    venda.Status = "CONCLUIDA";
                 }
                 catch (Exception ex)
                 {
@@ -235,6 +295,381 @@ namespace Papelaria.DAO
             }
         }
 
+
+        public int SalvarPendente(Venda venda, int usuarioId)
+        {
+            if (venda.Itens == null || venda.Itens.Count == 0)
+                throw new Exception("A venda precisa possuir pelo menos um item.");
+
+            if (venda.Itens.Any(i => i.Quantidade <= 0 ||
+                i.PrecoUnitario < 0))
+                throw new Exception("Existem itens com valores inválidos.");
+
+            if (venda.Itens.GroupBy(i => i.ProdutoId)
+                .Any(g => g.Count() > 1))
+                throw new Exception("Existem produtos duplicados.");
+
+            decimal subtotal = venda.Itens.Sum(i => i.Subtotal);
+
+            if (venda.Desconto < 0 || venda.Desconto > subtotal)
+                throw new Exception("Desconto inválido.");
+
+            venda.Subtotal = subtotal;
+            venda.Total = subtotal - venda.Desconto;
+
+            string? pagamento = ConverterPagamento(venda.FormaPagamento);
+
+            using (MySqlConnection conexao =
+                new MySqlConnection(_connectionString))
+            {
+                conexao.Open();
+
+                using (MySqlTransaction transacao = conexao.BeginTransaction())
+                {
+                    try
+                    {
+                        if (venda.Id == 0)
+                        {
+                            string sql = @"
+                        INSERT INTO Vendas
+                        (id_cliente, id_usuario, data_venda,
+                         valor_total, forma_pagamento, status)
+                        VALUES
+                        (@cliente, @usuario, @data,
+                         @total, @pagamento, 'PENDENTE')";
+
+                            using (MySqlCommand comando = new MySqlCommand(
+                                sql, conexao, transacao))
+                            {
+                                comando.Parameters.Add("@cliente", MySqlDbType.Int32)
+                                    .Value = venda.ClienteId.HasValue
+                                        ? venda.ClienteId.Value : DBNull.Value;
+
+                                comando.Parameters.Add("@usuario", MySqlDbType.Int32)
+                                    .Value = usuarioId;
+
+                                comando.Parameters.Add("@data", MySqlDbType.DateTime)
+                                    .Value = venda.Data;
+
+                                comando.Parameters.Add("@total", MySqlDbType.Decimal)
+                                    .Value = venda.Total;
+
+                                comando.Parameters.Add("@pagamento", MySqlDbType.VarChar)
+                                    .Value = (object?)pagamento ?? DBNull.Value;
+
+                                comando.ExecuteNonQuery();
+
+                                venda.Id = Convert.ToInt32(comando.LastInsertedId);
+                            }
+                        }
+                        else
+                        {
+                            string sql = @"
+                        UPDATE Vendas
+                        SET id_cliente = @cliente,
+                            id_usuario = @usuario,
+                            data_venda = @data,
+                            valor_total = @total,
+                            forma_pagamento = @pagamento
+                        WHERE id_venda = @id
+                        AND status = 'PENDENTE'";
+
+                            using (MySqlCommand comando = new MySqlCommand(
+                                sql, conexao, transacao))
+                            {
+                                comando.Parameters.Add("@cliente", MySqlDbType.Int32)
+                                    .Value = venda.ClienteId.HasValue
+                                        ? venda.ClienteId.Value : DBNull.Value;
+
+                                comando.Parameters.Add("@usuario", MySqlDbType.Int32)
+                                    .Value = usuarioId;
+
+                                comando.Parameters.Add("@data", MySqlDbType.DateTime)
+                                    .Value = venda.Data;
+
+                                comando.Parameters.Add("@total", MySqlDbType.Decimal)
+                                    .Value = venda.Total;
+
+                                comando.Parameters.Add("@pagamento", MySqlDbType.VarChar)
+                                    .Value = (object?)pagamento ?? DBNull.Value;
+
+                                comando.Parameters.Add("@id", MySqlDbType.Int32)
+                                    .Value = venda.Id;
+
+                                if (comando.ExecuteNonQuery() != 1)
+                                    throw new Exception(
+                                        "Venda não encontrada ou não está pendente.");
+                            }
+
+                            Exec(conexao, transacao,
+                                @"DELETE FROM ItensVenda
+                          WHERE id_venda = @id",
+                                ("@id", MySqlDbType.Int32, venda.Id));
+                        }
+
+                        // Distribuir desconto entre os itens
+                        decimal descontoAcumulado = 0m;
+
+                        for (int i = 0; i < venda.Itens.Count; i++)
+                        {
+                            var item = venda.Itens[i];
+
+                            decimal descontoItem;
+
+                            if (subtotal == 0)
+                            {
+                                descontoItem = 0m;
+                            }
+                            else if (i == venda.Itens.Count - 1)
+                            {
+                                descontoItem = venda.Desconto - descontoAcumulado;
+                            }
+                            else
+                            {
+                                descontoItem = Math.Round(
+                                    venda.Desconto * item.Subtotal / subtotal,
+                                    2,
+                                    MidpointRounding.AwayFromZero);
+
+                                descontoAcumulado += descontoItem;
+                            }
+
+                            Exec(conexao, transacao,
+                                @"INSERT INTO ItensVenda
+                          (id_venda, id_produto, quantidade,
+                           preco_unitario, desconto)
+                          VALUES
+                          (@venda, @produto, @quantidade,
+                           @preco, @desconto)",
+                                ("@venda", MySqlDbType.Int32, venda.Id),
+                                ("@produto", MySqlDbType.Int32, item.ProdutoId),
+                                ("@quantidade", MySqlDbType.Int32, item.Quantidade),
+                                ("@preco", MySqlDbType.Decimal, item.PrecoUnitario),
+                                ("@desconto", MySqlDbType.Decimal, descontoItem));
+                        }
+
+                        transacao.Commit();
+
+                        venda.Status = "PENDENTE";
+
+                        return venda.Id;
+                    }
+                    catch
+                    {
+                        try
+                        {
+                            transacao.Rollback();
+                        }
+                        catch (MySqlException)
+                        {
+                            // Preserva a exceção original.
+                        }
+
+                        throw;
+                    }
+                }
+            }
+        }
+
+
+
+        public Venda? Carregar(int id)
+        {
+            Venda? venda = null;
+
+            string sqlVenda = @"
+        SELECT
+            v.id_venda,
+            v.id_cliente,
+            v.data_venda,
+            v.valor_total,
+            v.forma_pagamento,
+            v.status,
+            COALESCE(SUM(i.desconto), 0) AS desconto_total
+        FROM Vendas v
+        LEFT JOIN ItensVenda i
+            ON i.id_venda = v.id_venda
+        WHERE v.id_venda = @id
+          AND v.status = 'PENDENTE'
+        GROUP BY
+            v.id_venda, v.id_cliente, v.data_venda,
+            v.valor_total, v.forma_pagamento, v.status";
+
+            using (MySqlConnection conexao =
+                new MySqlConnection(_connectionString))
+            {
+                conexao.Open();
+
+                using (MySqlCommand comando = new MySqlCommand(
+                    sqlVenda, conexao))
+                {
+                    comando.Parameters.Add("@id", MySqlDbType.Int32)
+                        .Value = id;
+
+                    using (MySqlDataReader reader = comando.ExecuteReader())
+                    {
+                        if (reader.Read())
+                        {
+                            venda = new Venda
+                            {
+                                Id = reader.GetInt32("id_venda"),
+
+                                ClienteId = reader.IsDBNull(
+                                    reader.GetOrdinal("id_cliente"))
+                                    ? null : reader.GetInt32("id_cliente"),
+
+                                Data = reader.GetDateTime("data_venda"),
+
+                                Total = reader.GetDecimal("valor_total"),
+
+                                Desconto = reader.GetDecimal("desconto_total"),
+
+                                FormaPagamento = reader.IsDBNull(
+                                    reader.GetOrdinal("forma_pagamento"))
+                                    ? ""
+                                    : ConverterPagamentoParaTela(
+                                    reader.GetString("forma_pagamento")),
+
+                                Status = reader.GetString("status"),
+
+                                Itens = new List<ItemVenda>()
+                            };
+                        }
+                    }
+                }
+
+                if (venda == null)
+                    return null;
+
+                string sqlItens = @"
+           SELECT
+    i.id_produto,
+    p.nome AS produto_nome,
+    i.quantidade,
+    i.preco_unitario,
+    i.desconto
+            FROM ItensVenda i
+            INNER JOIN Produtos p
+                ON p.id_produto = i.id_produto
+            WHERE i.id_venda = @id
+            ORDER BY i.id_item_venda";
+
+                using (MySqlCommand comandoItens = new MySqlCommand(
+                    sqlItens, conexao))
+                {
+                    comandoItens.Parameters.Add("@id", MySqlDbType.Int32)
+                        .Value = id;
+
+                    using (MySqlDataReader reader = comandoItens.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            venda.Itens.Add(new ItemVenda
+                            {
+                                ProdutoId = reader.GetInt32("id_produto"),
+                                ProdutoNome = reader.GetString("produto_nome"),
+                                Quantidade = reader.GetInt32("quantidade"),
+                                PrecoUnitario = reader.GetDecimal("preco_unitario"),
+                                Desconto = reader.GetDecimal("desconto")
+                            });
+                        }
+                    }
+                }
+            }
+
+            venda.Subtotal = venda.Itens.Sum(i => i.Subtotal);
+
+            return venda;
+        }
+
+
+        public List<VendaResumo> Listar(FiltroListaVendas f)
+        {
+            List<VendaResumo> lista = new List<VendaResumo>();
+
+            string sql = @"
+        SELECT
+            v.id_venda,
+            v.data_venda,
+            COALESCE(c.nome, 'Consumidor final') AS cliente_nome,
+            v.forma_pagamento,
+            v.valor_total,
+            v.status
+        FROM Vendas v
+        LEFT JOIN Clientes c
+            ON c.id_cliente = v.id_cliente
+        WHERE v.data_venda >= @inicio
+          AND v.data_venda < @fim";
+
+            if (!string.IsNullOrWhiteSpace(f.Status))
+                sql += " AND v.status = @status";
+
+            if (!string.IsNullOrWhiteSpace(f.Pagamento))
+                sql += " AND v.forma_pagamento = @pagamento";
+
+            sql += " ORDER BY v.data_venda DESC";
+
+            using (MySqlConnection conexao =
+                new MySqlConnection(_connectionString))
+            {
+                conexao.Open();
+
+                using (MySqlCommand comando = new MySqlCommand(sql, conexao))
+                {
+                    comando.Parameters.Add("@inicio", MySqlDbType.DateTime)
+                        .Value = f.De.Date;
+
+                    comando.Parameters.Add("@fim", MySqlDbType.DateTime)
+                        .Value = f.Ate.Date.AddDays(1);
+
+                    if (!string.IsNullOrWhiteSpace(f.Status))
+                    {
+                        string status = f.Status.Trim().ToUpperInvariant();
+
+                        if (status != "PENDENTE" &&
+                            status != "CONCLUIDA" &&
+                            status != "CANCELADA")
+                            throw new Exception("Status de venda inválido.");
+
+                        comando.Parameters.Add("@status", MySqlDbType.VarChar)
+                            .Value = status;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(f.Pagamento))
+                    {
+                        comando.Parameters.Add("@pagamento", MySqlDbType.VarChar)
+                            .Value = ConverterPagamento(f.Pagamento);
+                    }
+
+                    using (MySqlDataReader reader = comando.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            lista.Add(new VendaResumo
+                            {
+                                Id = reader.GetInt32("id_venda"),
+
+                                Data = reader.GetDateTime("data_venda"),
+
+                                ClienteNome = reader.GetString("cliente_nome"),
+
+                                FormaPagamento = reader.IsDBNull(
+    reader.GetOrdinal("forma_pagamento"))
+    ? ""
+    : ConverterPagamentoParaTela(
+        reader.GetString("forma_pagamento")),
+
+                                Total = reader.GetDecimal("valor_total"),
+
+                                Status = reader.GetString("status")
+                            });
+                        }
+                    }
+                }
+            }
+
+            return lista;
+        }
 
 
         // LISTAR HISTÓRICO DE VENDAS (filtros opcionais por cliente e período)
@@ -293,8 +728,11 @@ namespace Papelaria.DAO
                                     Data = reader.GetDateTime("data_venda"),
                                     Total = reader.GetDecimal("valor_total"),
                                     Desconto = reader.GetDecimal("desconto_total"),
-                                    FormaPagamento = ConverterPagamentoParaTela(
-                                        reader.GetString("forma_pagamento")),
+                                    FormaPagamento = reader.IsDBNull(
+    reader.GetOrdinal("forma_pagamento"))
+    ? ""
+    : ConverterPagamentoParaTela(
+        reader.GetString("forma_pagamento")),
                                     Itens = new List<ItemVenda>()
                                 });
                             }
@@ -361,7 +799,7 @@ namespace Papelaria.DAO
         public void CancelarVenda(int vendaId)
         {
             string sqlVerificar = @"
-                SELECT status
+                SELECT status, id_usuario
                 FROM Vendas
                 WHERE id_venda = @id
                 FOR UPDATE";
@@ -392,21 +830,26 @@ namespace Papelaria.DAO
                     conexao.Open();
                     transacao = conexao.BeginTransaction();
 
-                    // 1. VERIFICAR VENDA
+                    // 1. VERIFICAR VENDA E IDENTIFICAR O USUÁRIO
+                    int usuarioId;
+
                     using (MySqlCommand verificar = new MySqlCommand(
                         sqlVerificar, conexao, transacao))
                     {
                         verificar.Parameters.Add("@id", MySqlDbType.Int32)
                             .Value = vendaId;
 
-                        object resultado = verificar.ExecuteScalar();
+                        using (MySqlDataReader reader = verificar.ExecuteReader())
+                        {
+                            if (!reader.Read())
+                                throw new Exception("Venda não encontrada.");
 
-                        if (resultado == null)
-                            throw new Exception("Venda não encontrada.");
+                            if (reader["status"].ToString() != "CONCLUIDA")
+                                throw new Exception(
+                                    "Esta venda já está cancelada ou não foi concluída.");
 
-                        if (Convert.ToString(resultado) != "CONCLUIDA")
-                            throw new Exception(
-                                "Esta venda já está cancelada.");
+                            usuarioId = Convert.ToInt32(reader["id_usuario"]);
+                        }
                     }
 
                     // 2. BUSCAR ITENS DA VENDA
@@ -431,7 +874,10 @@ namespace Papelaria.DAO
                         }
                     }
 
-                    // 3. DEVOLVER QUANTIDADES AO ESTOQUE
+                    if (itens.Count == 0)
+                        throw new Exception("A venda não possui itens para devolver.");
+
+                    // 3. DEVOLVER QUANTIDADES E REGISTRAR ENTRADAS
                     foreach (var item in itens)
                     {
                         using (MySqlCommand estoque = new MySqlCommand(
@@ -446,6 +892,29 @@ namespace Papelaria.DAO
                             if (estoque.ExecuteNonQuery() != 1)
                                 throw new Exception(
                                     "Não foi possível devolver um produto ao estoque.");
+                        }
+
+                        string sqlMovimentacao = @"
+                            INSERT INTO MovimentacoesEstoque
+                            (id_produto, id_usuario, id_pedido,
+                             tipo, quantidade, motivo)
+                            VALUES
+                            (@produto, @usuario, NULL,
+                             'ENTRADA', @quantidade, 'Cancelamento de venda');";
+
+                        using (MySqlCommand movimentacao = new MySqlCommand(
+                            sqlMovimentacao, conexao, transacao))
+                        {
+                            movimentacao.Parameters.Add("@produto", MySqlDbType.Int32)
+                                .Value = item.ProdutoId;
+
+                            movimentacao.Parameters.Add("@usuario", MySqlDbType.Int32)
+                                .Value = usuarioId;
+
+                            movimentacao.Parameters.Add("@quantidade", MySqlDbType.Int32)
+                                .Value = item.Quantidade;
+
+                            movimentacao.ExecuteNonQuery();
                         }
                     }
 
@@ -484,5 +953,70 @@ namespace Papelaria.DAO
                 }
             }
         }
+
+
+        public void ExcluirPendente(int id)
+        {
+            using (MySqlConnection conexao =
+                new MySqlConnection(_connectionString))
+            {
+                conexao.Open();
+
+                using (MySqlTransaction transacao = conexao.BeginTransaction())
+                {
+                    try
+                    {
+                        string sqlVerificar = @"
+                    SELECT status
+                    FROM Vendas
+                    WHERE id_venda = @id
+                    FOR UPDATE";
+
+                        using (MySqlCommand verificar = new MySqlCommand(
+                            sqlVerificar, conexao, transacao))
+                        {
+                            verificar.Parameters.Add("@id", MySqlDbType.Int32)
+                                .Value = id;
+
+                            object? resultado = verificar.ExecuteScalar();
+
+                            if (resultado == null)
+                                throw new Exception("Venda não encontrada.");
+
+                            if (Convert.ToString(resultado) != "PENDENTE")
+                                throw new Exception(
+                                    "Somente vendas pendentes podem ser excluídas.");
+                        }
+
+                        Exec(conexao, transacao,
+                            @"DELETE FROM ItensVenda
+                      WHERE id_venda = @id",
+                            ("@id", MySqlDbType.Int32, id));
+
+                        Exec(conexao, transacao,
+                            @"DELETE FROM Vendas
+                      WHERE id_venda = @id
+                      AND status = 'PENDENTE'",
+                            ("@id", MySqlDbType.Int32, id));
+
+                        transacao.Commit();
+                    }
+                    catch
+                    {
+                        try
+                        {
+                            transacao.Rollback();
+                        }
+                        catch (MySqlException)
+                        {
+                            // Preserva a exceção original.
+                        }
+
+                        throw;
+                    }
+                }
+            }
+        }
+
     }
 }
