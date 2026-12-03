@@ -349,25 +349,25 @@ public class FrmPrincipal : Form
     // ==========================================
 
     private void MostrarAlterar() => Navegar(MontarPagina(
-        "Alterar",
-        "Altere ou exclua cadastros já existentes.",
-        new[]
-        {
-            new Atalho("Clientes", Tema.Primaria,
-                () => { new FrmClientes().ShowDialog(this); }),
+     "Alterar",
+     "Altere ou exclua cadastros já existentes.",
+     new[]
+     {
+        new Atalho("Clientes", Tema.Primaria,
+            () => { new FrmClientes(ModoCadastro.Edicao).ShowDialog(this); }),
 
-            new Atalho("Produtos", Tema.Primaria,
-                () => { new FrmProdutos().ShowDialog(this); }),
+        new Atalho("Produtos", Tema.Primaria,
+            () => { new FrmProdutos(ModoTela.Edicao).ShowDialog(this); }),
 
-            new Atalho("Fornecedores", Tema.Primaria,
-                () => { new FrmFornecedores().ShowDialog(this); }),
+        new Atalho("Fornecedores", Tema.Primaria,
+            () => { new FrmFornecedores(ModoCadastro.Edicao).ShowDialog(this); }),
 
-            new Atalho("Categorias", Tema.Primaria,
-                () => { new FrmCategorias().ShowDialog(this); }),
+        new Atalho("Categorias", Tema.Primaria,
+            () => { new FrmCategorias(ModoCadastro.Edicao).ShowDialog(this); }),
 
-            new Atalho("Usuários", Tema.Primaria,
-                () => { new FrmUsuarios().ShowDialog(this); })
-        }
+        new Atalho("Usuários", Tema.Primaria,
+            () => { new FrmUsuarios(ModoCadastro.Edicao).ShowDialog(this); })
+     }
     ));
 
     // ==========================================

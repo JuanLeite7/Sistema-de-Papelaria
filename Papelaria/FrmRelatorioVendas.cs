@@ -223,12 +223,12 @@
 //    //   ProdutosMaisVendidos(vendas)            -> new VendaDAO().ProdutosMaisVendidos(inicio, fim, pagamento)
 //    //     (no banco: JOIN ItensVenda + Produtos ... GROUP BY produto ORDER BY SUM(quantidade) DESC)
 //    // =====================================================================
-//    //private static List<Venda> ConsultarVendas(DateTime? inicio, DateTime? fim, string? pagamento)
-//    //    => FrmNovaVenda.ListarVendas()
-//    //        .Where(v => (inicio == null || v.Data.Date >= inicio.Value)
-//    //                 && (fim == null || v.Data.Date <= fim.Value)
-//    //                 && (pagamento == null || v.FormaPagamento == pagamento))
-//    //        .ToList();
+//    private static List<Venda> ConsultarVendas(DateTime? inicio, DateTime? fim, string? pagamento)
+//        => FrmNovaVenda.ListarVendas()
+//            .Where(v => (inicio == null || v.Data.Date >= inicio.Value)
+//                     && (fim == null || v.Data.Date <= fim.Value)
+//                     && (pagamento == null || v.FormaPagamento == pagamento))
+//            .ToList();
 
 //    private static List<LinhaPagamento> ResumoPorPagamento(List<Venda> vendas)
 //    {

@@ -91,6 +91,7 @@ public class PainelVendas : Panel
         cmbPagamento.SelectedIndex = 0;
     }
 
+
     public void Carregar()
     {
         try
@@ -110,7 +111,7 @@ public class PainelVendas : Panel
             linhas.ResetBindings();
 
             // Cancelada não entra no faturamento
-            decimal faturado = vendas.Where(v => v.Status == "Finalizada").Sum(v => v.Total);
+            decimal faturado = vendas.Where(v => v.Status == "CONCLUIDA").Sum(v => v.Total);
             decimal pendente = vendas.Where(v => v.Status == "Pendente").Sum(v => v.Total);
             lblResumo.Text = $"{vendas.Count} venda(s)   |   Finalizadas: {faturado:C2}   |   Pendentes: {pendente:C2}";
         }

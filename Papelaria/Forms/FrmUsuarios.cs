@@ -1,5 +1,4 @@
-﻿
-using Papelaria.Model;
+﻿using Papelaria.Model;
 using Papelaria.Util;
 using Papelaria.Conexao;
 using Papelaria.DAO;
@@ -8,6 +7,8 @@ namespace Papelaria.Forms;
 
 public class FrmUsuarios : Form
 {
+    private readonly ModoCadastro modo;   // <- NOVO
+
     // ---------- CONTROLES ----------
     private readonly TextBox txtPesquisa = new()
     {
@@ -60,9 +61,14 @@ public class FrmUsuarios : Form
 
     private Usuario? usuarioAtual;
 
-    public FrmUsuarios()
+    public FrmUsuarios(ModoCadastro modo = ModoCadastro.Novo)   // <- MUDOU
     {
-        Text = "Cadastro de Usuários";
+        this.modo = modo;                                        // <- NOVO
+
+        Text = modo == ModoCadastro.Edicao                       // <- MUDOU
+            ? "Editar Usuários"
+            : "Cadastro de Usuários";
+
         Font = Tema.Fonte;
         BackColor = Tema.Fundo;
         ClientSize = new Size(900, 660);
@@ -72,14 +78,18 @@ public class FrmUsuarios : Form
         MontarTela();
         CarregarGrid();
         LimparCampos();
+        Tema.AplicarModo(modo, btnNovo, btnSalvar, btnExcluir);  // <- NOVO
     }
 
     // ---------- MONTAGEM DA TELA ----------
     private void MontarTela()
     {
-        Controls.Add(
-            Tema.Cabecalho("Usuários", "Controle de acesso ao sistema")
-        );
+        bool edicao = modo == ModoCadastro.Edicao;
+
+        // <- MUDOU: cabeçalho depende do modo
+        Controls.Add(edicao
+            ? Tema.Cabecalho("Editar usuários", "Selecione um usuário na lista para alterar os dados")
+            : Tema.Cabecalho("Usuários", "Controle de acesso ao sistema"));
 
         // CARTÃO DA LISTA
         var cardLista = Tema.Cartao(20, 92, 860, 320);
@@ -129,12 +139,16 @@ public class FrmUsuarios : Form
         cardForm.Controls.Add(Tema.Rotulo("Nome *", 15, 15));
         cardForm.Controls.Add(Tema.Rotulo("Login *", 410, 15));
         cardForm.Controls.Add(Tema.Rotulo("Perfil *", 625, 15));
-        cardForm.Controls.Add(Tema.Rotulo("Senha *", 15, 78));
-        cardForm.Controls.Add(Tema.Rotulo("Confirmar senha *", 215, 78));
+
+        // <- MUDOU: na edição a senha é opcional
+        cardForm.Controls.Add(Tema.Rotulo(edicao ? "Nova senha" : "Senha *", 15, 78));
+        cardForm.Controls.Add(Tema.Rotulo(edicao ? "Confirmar nova senha" : "Confirmar senha *", 215, 78));
 
         cardForm.Controls.Add(
             Tema.Rotulo(
-                "* obrigatórios. Ao editar, deixe a senha em branco para mantê-la.",
+                edicao
+                    ? "* obrigatórios. Deixe a senha em branco para mantê-la."
+                    : "* campos obrigatórios",
                 15,
                 140
             )
@@ -225,15 +239,23 @@ public class FrmUsuarios : Form
         }
     }
 
+    // <- MUDOU: guarda o selecionado (pro Excluir); só preenche na edição
     private void Grid_SelectionChanged(object? sender, EventArgs e)
     {
-        if (
-            grid.SelectedRows.Count == 0 ||
-            grid.SelectedRows[0].DataBoundItem is not Usuario u
-        )
+        if (grid.SelectedRows.Count == 0 ||
+            grid.SelectedRows[0].DataBoundItem is not Usuario u)
+        {
+            usuarioAtual = null;
+            btnExcluir.Enabled = false;
+            if (modo == ModoCadastro.Edicao) btnSalvar.Enabled = false;
             return;
+        }
 
         usuarioAtual = u;
+        btnExcluir.Enabled = true;
+
+        if (modo == ModoCadastro.Novo)
+            return;   // no cadastro não preenche os campos
 
         txtNome.Text = u.Nome;
         txtLogin.Text = u.Login;
@@ -243,7 +265,7 @@ public class FrmUsuarios : Form
         txtSenha.Clear();
         txtConfirmar.Clear();
 
-        btnExcluir.Enabled = true;
+        btnSalvar.Enabled = true;
     }
 
     // ---------- AÇÕES ----------
@@ -261,6 +283,7 @@ public class FrmUsuarios : Form
 
         grid.ClearSelection();
 
+        btnSalvar.Enabled = modo == ModoCadastro.Novo;   // <- NOVO
         btnExcluir.Enabled = false;
 
         txtNome.Focus();
@@ -288,7 +311,7 @@ public class FrmUsuarios : Form
 
         // SENHA OBRIGATÓRIA NO CADASTRO
         // NA EDIÇÃO, EM BRANCO = MANTER A ATUAL
-        bool senhaObrigatoria = usuarioAtual == null;
+        bool senhaObrigatoria = modo == ModoCadastro.Novo;   // <- MUDOU
 
         if (senhaObrigatoria && string.IsNullOrEmpty(txtSenha.Text))
         {
@@ -328,12 +351,25 @@ public class FrmUsuarios : Form
 
     private void BtnSalvar_Click(object? sender, EventArgs e)
     {
+        // <- NOVO: na edição, só salva se tiver usuário selecionado
+        if (modo == ModoCadastro.Edicao && usuarioAtual == null)
+        {
+            MessageBox.Show(
+                "Selecione um usuário na lista para editar.",
+                "Atenção",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning
+            );
+            return;
+        }
+
         if (!ValidarCampos())
             return;
 
         try
         {
-            var u = usuarioAtual ?? new Usuario();
+            // <- MUDOU: cadastro sempre cria novo; edição sempre usa o selecionado
+            var u = modo == ModoCadastro.Novo ? new Usuario() : usuarioAtual!;
 
             u.Nome = txtNome.Text.Trim();
             u.Login = txtLogin.Text.Trim();
@@ -343,7 +379,8 @@ public class FrmUsuarios : Form
             if (!string.IsNullOrEmpty(txtSenha.Text))
                 u.Senha = txtSenha.Text;
 
-            if (u.Id == 0)
+            // <- MUDOU: decide pelo modo, não pelo Id
+            if (modo == ModoCadastro.Novo)
                 dao.Inserir(u);
             else
                 dao.Atualizar(u);
