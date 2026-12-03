@@ -1,14 +1,18 @@
 ﻿
-using Papelaria.Util;
+using System;
+using System.Collections.Generic;
+using System.Drawing;
 using System.Drawing.Drawing2D;
-using System.Globalization;
+using System.Linq;
+using System.Windows.Forms;
+using Papelaria.Util;
 using static Papelaria.Forms.FrmProdutos;
 
 namespace Papelaria.Forms;
 
 public class FrmPrincipal : Form
 {
-    private enum Icone { Inicio, Venda, Compra, Estoque, Cadastro, Alterar, Sair }
+    private enum Icone { Dashboard, Venda, Compra, Estoque, Cadastro, Alterar, Sair }
 
     private sealed record Atalho(string Texto, Color Cor, Action Acao);
 
@@ -146,8 +150,8 @@ public class FrmPrincipal : Form
         };
 
         lista.Controls.Add(Item(
-            "Início", "Resumo do dia",
-            Icone.Inicio, MostrarDashboard));
+           "Dashboard", "Visão geral do sistema",
+           Icone.Dashboard, MostrarDashboard));
 
         lista.Controls.Add(Item(
             "Venda", "Nova venda, Histórico, Relatório",
@@ -225,7 +229,7 @@ public class FrmPrincipal : Form
     // NAVEGAÇÃO
     // ==========================================
 
-    private void Navegar(Panel pagina)
+    private void Navegar(Control pagina)
     {
         conteudo.SuspendLayout();
 
@@ -501,64 +505,12 @@ public class FrmPrincipal : Form
 
     private void MostrarDashboard()
     {
+        // Marca a opção Dashboard no menu lateral.
         MarcarItem(itens.Count > 0 ? itens[0] : null);
 
-        var pagina = new Panel
-        {
-            BackColor = Tema.Fundo
-        };
-
-        var botoes = CriarBotoes(
-            LarguraBotaoInicio,
-            AlturaBotaoInicio,
-            new Atalho("Nova venda", Tema.Sucesso,
-                () => { new FrmNovaVenda().ShowDialog(this); }),
-
-            new Atalho("Estoque", Tema.Primaria,
-                () => { new FrmConsultaEstoque().ShowDialog(); }),
-
-            new Atalho("Clientes", Tema.Primaria,
-                () => { new FrmClientes().ShowDialog(this); })
-        );
-
-        var cabecalho = CriarCabecalho(
-            $"Olá, {usuarioLogado}!",
-            DateTime.Now.ToString(
-                "dddd, dd 'de' MMMM 'de' yyyy",
-                new CultureInfo("pt-BR")));
-
-        var cards = new FlowLayoutPanel
-        {
-            Dock = DockStyle.Top,
-            Height = 140,
-            BackColor = Tema.Fundo,
-            WrapContents = false,
-            Padding = new Padding(24, 10, 0, 0)
-        };
-
-        cards.Controls.Add(
-            Tema.CartaoIndicador(
-                "Produtos cadastrados",
-                "0",
-                Tema.Primaria));
-
-        cards.Controls.Add(
-            Tema.CartaoIndicador(
-                "Vendas hoje",
-                "0",
-                Tema.Sucesso));
-
-        cards.Controls.Add(
-            Tema.CartaoIndicador(
-                "Faturamento hoje",
-                "R$ 0,00",
-                Tema.Alerta));
-
-        pagina.Controls.Add(cards);
-        pagina.Controls.Add(botoes);
-        pagina.Controls.Add(cabecalho);
-
-        Navegar(pagina);
+        // Cria e exibe o dashboard independente.
+        var dashboard = new FrmDashboard();
+        Navegar(dashboard);
     }
 
     // ==========================================
@@ -715,7 +667,7 @@ public class FrmPrincipal : Form
 
         switch (tipo)
         {
-            case Icone.Inicio:
+            case Icone.Dashboard:
                 g.DrawLines(pen, P(3, 11, 12, 3, 21, 11));
                 g.DrawPolygon(pen, P(5, 10, 5, 21, 19, 21, 19, 10));
                 g.DrawRectangle(pen, 10, 14, 4, 7);
