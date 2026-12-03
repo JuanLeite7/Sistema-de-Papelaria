@@ -9,6 +9,16 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <None Remove="CasaBella_Login_Fundo.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="CasaBella_Login_Fundo.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="MySql.Data" Version="26.10.0" />
     <PackageReference Include="MySqlConnector" Version="3.0.0" />
   </ItemGroup>
