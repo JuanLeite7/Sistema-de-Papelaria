@@ -241,3 +241,9 @@ SELECT * FROM ItensVenda;
 SELECT * FROM PedidosCompra;
 SELECT * FROM ItensPedidoCompra;
 SELECT * FROM Promocoes;
+
+USE papelaria_db;
+
+ALTER TABLE MovimentacoesEstoque
+ADD COLUMN observacao VARCHAR(500) NULL,
+ADD COLUMN estoque_apos INT NOT NULL DEFAULT 0;
