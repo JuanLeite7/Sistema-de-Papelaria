@@ -1,5 +1,4 @@
-﻿
-using Papelaria.Model;
+﻿using Papelaria.Model;
 using Papelaria.Util;
 using Papelaria.Conexao;
 using Papelaria.DAO;
@@ -8,6 +7,8 @@ namespace Papelaria.Forms;
 
 public class FrmClientes : Form
 {
+    private readonly ModoCadastro modo;   // <- NOVO
+
     // ---------- CONTROLES ----------
     private readonly TextBox txtPesquisa = new() { PlaceholderText = "Pesquisar por nome ou CPF..." };
     private readonly DataGridView grid = new();
@@ -27,9 +28,14 @@ public class FrmClientes : Form
 
     private Cliente? clienteAtual;
 
-    public FrmClientes()
+    public FrmClientes(ModoCadastro modo = ModoCadastro.Novo)   // <- MUDOU
     {
-        Text = "Cadastro de Clientes";
+        this.modo = modo;                                        // <- NOVO
+
+        Text = modo == ModoCadastro.Edicao                       // <- MUDOU
+            ? "Editar Clientes"
+            : "Cadastro de Clientes";
+
         Font = Tema.Fonte;
         BackColor = Tema.Fundo;
         ClientSize = new Size(900, 660);
@@ -39,12 +45,16 @@ public class FrmClientes : Form
         MontarTela();
         CarregarGrid();
         LimparCampos();
+        Tema.AplicarModo(modo, btnNovo, btnSalvar, btnExcluir);  // <- NOVO
     }
 
     // ---------- MONTAGEM DA TELA ----------
     private void MontarTela()
     {
-        Controls.Add(Tema.Cabecalho("Clientes", "Cadastro e consulta de clientes"));
+        // <- MUDOU: cabeçalho depende do modo
+        Controls.Add(modo == ModoCadastro.Edicao
+            ? Tema.Cabecalho("Editar clientes", "Selecione um cliente na lista para alterar os dados")
+            : Tema.Cabecalho("Clientes", "Cadastro de novos clientes"));
 
         // Cartão da lista (pesquisa + grid)
         var cardLista = Tema.Cartao(20, 92, 860, 320);
@@ -124,6 +134,8 @@ public class FrmClientes : Form
 
             if (grid.Columns["Email"] is { } colEmail)
                 colEmail.HeaderText = "E-mail";
+
+            grid.ClearSelection();   // <- NOVO
         }
         catch (Exception ex)
         {
@@ -136,12 +148,23 @@ public class FrmClientes : Form
         }
     }
 
+    // <- MUDOU: no cadastro não carrega nada; na edição usa SelectedRows
     private void Grid_SelectionChanged(object? sender, EventArgs e)
     {
-        if (grid.CurrentRow?.DataBoundItem is not Cliente c)
+        if (grid.SelectedRows.Count == 0 ||
+            grid.SelectedRows[0].DataBoundItem is not Cliente c)
+        {
+            clienteAtual = null;
+            btnExcluir.Enabled = false;
+            if (modo == ModoCadastro.Edicao) btnSalvar.Enabled = false;
             return;
+        }
 
-        clienteAtual = c;
+        clienteAtual = c;              // serve pro Excluir nos dois modos
+        btnExcluir.Enabled = true;
+
+        if (modo == ModoCadastro.Novo)
+            return;                    // no cadastro não preenche os campos
 
         txtNome.Text = c.Nome;
         txtCpf.Text = c.Cpf;
@@ -149,7 +172,7 @@ public class FrmClientes : Form
         txtEmail.Text = c.Email;
         txtEndereco.Text = c.Endereco;
 
-        btnExcluir.Enabled = true;
+        btnSalvar.Enabled = true;
     }
 
     // ---------- AÇÕES ----------
@@ -165,6 +188,7 @@ public class FrmClientes : Form
 
         grid.ClearSelection();
 
+        btnSalvar.Enabled = modo == ModoCadastro.Novo;   // <- NOVO
         btnExcluir.Enabled = false;
         txtNome.Focus();
     }
@@ -206,12 +230,25 @@ public class FrmClientes : Form
 
     private void BtnSalvar_Click(object? sender, EventArgs e)
     {
+        // <- NOVO: na edição, só salva se tiver cliente selecionado
+        if (modo == ModoCadastro.Edicao && clienteAtual == null)
+        {
+            MessageBox.Show(
+                "Selecione um cliente na lista para editar.",
+                "Atenção",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning
+            );
+            return;
+        }
+
         if (!ValidarCampos())
             return;
 
         try
         {
-            var c = clienteAtual ?? new Cliente();
+            // <- MUDOU: cadastro sempre cria novo; edição sempre usa o selecionado
+            var c = modo == ModoCadastro.Novo ? new Cliente() : clienteAtual!;
 
             c.Nome = txtNome.Text.Trim();
             c.Cpf = txtCpf.Text;
@@ -219,7 +256,8 @@ public class FrmClientes : Form
             c.Email = txtEmail.Text.Trim();
             c.Endereco = txtEndereco.Text.Trim();
 
-            if (c.Id == 0)
+            // <- MUDOU: decide pelo modo, não pelo Id
+            if (modo == ModoCadastro.Novo)
                 dao.Inserir(c);
             else
                 dao.Atualizar(c);

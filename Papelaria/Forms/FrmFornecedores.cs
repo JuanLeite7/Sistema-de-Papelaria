@@ -1,5 +1,4 @@
-﻿
-using Papelaria.Model;
+﻿using Papelaria.Model;
 using Papelaria.Util;
 using Papelaria.DAO;
 using Papelaria.Conexao;
@@ -8,6 +7,8 @@ namespace Papelaria.Forms;
 
 public class FrmFornecedores : Form
 {
+    private readonly ModoCadastro modo;   // <- NOVO
+
     // ---------- CONTROLES ----------
 
     private readonly FornecedorDAO dao =
@@ -48,9 +49,14 @@ public class FrmFornecedores : Form
 
     // ---------- CONSTRUTOR ----------
 
-    public FrmFornecedores()
+    public FrmFornecedores(ModoCadastro modo = ModoCadastro.Novo)   // <- MUDOU
     {
-        Text = "Cadastro de Fornecedores";
+        this.modo = modo;                                            // <- NOVO
+
+        Text = modo == ModoCadastro.Edicao                           // <- MUDOU
+            ? "Editar Fornecedores"
+            : "Cadastro de Fornecedores";
+
         Font = Tema.Fonte;
         BackColor = Tema.Fundo;
         ClientSize = new Size(900, 660);
@@ -60,18 +66,17 @@ public class FrmFornecedores : Form
         MontarTela();
         CarregarGrid();
         LimparCampos();
+        Tema.AplicarModo(modo, btnNovo, btnSalvar, btnExcluir);      // <- NOVO
     }
 
     // ---------- MONTAGEM DA TELA ----------
 
     private void MontarTela()
     {
-        Controls.Add(
-            Tema.Cabecalho(
-                "Fornecedores",
-                "Cadastro e consulta de fornecedores"
-            )
-        );
+        // <- MUDOU: cabeçalho depende do modo
+        Controls.Add(modo == ModoCadastro.Edicao
+            ? Tema.Cabecalho("Editar fornecedores", "Selecione um fornecedor na lista para alterar os dados")
+            : Tema.Cabecalho("Fornecedores", "Cadastro de novos fornecedores"));
 
         // CARTÃO DA LISTA
 
@@ -247,13 +252,20 @@ public class FrmFornecedores : Form
 
     private void Grid_SelectionChanged(object? sender, EventArgs e)
     {
-        if (
-            grid.SelectedRows.Count == 0 ||
-            grid.SelectedRows[0].DataBoundItem is not Fornecedor f
-        )
+        if (grid.SelectedRows.Count == 0 ||
+            grid.SelectedRows[0].DataBoundItem is not Fornecedor f)
+        {
+            fornecedorAtual = null;
+            btnExcluir.Enabled = false;
+            if (modo == ModoCadastro.Edicao) btnSalvar.Enabled = false;
             return;
+        }
 
         fornecedorAtual = f;
+        btnExcluir.Enabled = true;
+
+        if (modo == ModoCadastro.Novo)
+            return;
 
         txtNome.Text = f.Nome;
         txtNomeFantasia.Text = f.NomeFantasia;
@@ -262,7 +274,7 @@ public class FrmFornecedores : Form
         txtEmail.Text = f.Email;
         txtEndereco.Text = f.Endereco;
 
-        btnExcluir.Enabled = true;
+        btnSalvar.Enabled = true;
     }
 
     // ---------- AÇÕES ----------
@@ -280,6 +292,7 @@ public class FrmFornecedores : Form
 
         grid.ClearSelection();
 
+        btnSalvar.Enabled = modo == ModoCadastro.Novo;   // <- NOVO
         btnExcluir.Enabled = false;
 
         txtNome.Focus();
@@ -329,12 +342,27 @@ public class FrmFornecedores : Form
 
     private void BtnSalvar_Click(object? sender, EventArgs e)
     {
+        // <- NOVO: na edição, só salva se tiver fornecedor selecionado
+        if (modo == ModoCadastro.Edicao && fornecedorAtual == null)
+        {
+            MessageBox.Show(
+                "Selecione um fornecedor na lista para editar.",
+                "Atenção",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning
+            );
+            return;
+        }
+
         if (!ValidarCampos())
             return;
 
         try
         {
-            var f = fornecedorAtual ?? new Fornecedor();
+            // <- MUDOU: cadastro sempre cria novo; edição sempre usa o selecionado
+            var f = modo == ModoCadastro.Novo
+                ? new Fornecedor()
+                : fornecedorAtual!;
 
             f.Nome = txtNome.Text.Trim();
             f.NomeFantasia = txtNomeFantasia.Text.Trim();

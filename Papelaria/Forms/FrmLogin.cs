@@ -11,6 +11,8 @@ public class FrmLogin : Form
     private readonly TextBox txtSenha = new() { PlaceholderText = "Digite sua senha", UseSystemPasswordChar = true };
     private readonly Button btnEntrar = Tema.Botao("Entrar", Tema.Primaria, 50, 275, 360, 44);
 
+    private readonly Button btnSair = Tema.Botao("Sair", Tema.Perigo, 50, 330, 360, 40);
+
     public FrmLogin()
     {
         Text = "Papelaria - Login";
@@ -44,7 +46,7 @@ public class FrmLogin : Form
 
         Tema.Campo(txtUsuario, 50, 150, 360).Font = new Font("Segoe UI", 12F);
         Tema.Campo(txtSenha, 50, 215, 360).Font = new Font("Segoe UI", 12F);
-        direita.Controls.AddRange(new Control[] { txtUsuario, txtSenha, btnEntrar });
+        direita.Controls.AddRange(new Control[] { txtUsuario, txtSenha, btnEntrar, btnSair });
 
         // ----- Lado esquerdo: identidade visual -----
         var esquerda = new Panel { Dock = DockStyle.Left, Width = 320, BackColor = Tema.Primaria };
@@ -69,6 +71,7 @@ public class FrmLogin : Form
         Controls.Add(esquerda);  // Left depois
 
         btnEntrar.Click += BtnEntrar_Click;
+        btnSair.Click += (_, _) => Close(); 
     }
 
 
@@ -106,9 +109,23 @@ public class FrmLogin : Form
         Sessao.UsuarioId = usuario.Id;
         Sessao.UsuarioNome = usuario.Nome;
 
-        var principal = new FrmPrincipal(usuario.Nome);
+        var principal = new FrmPrincipal(usuario.Nome, usuario.Perfil);
 
-        principal.FormClosed += (_, _) => Close();
+        principal.FormClosed += (_, _) =>
+        {
+            if (principal.Deslogou)
+            {
+                // volta ao login com os campos limpos
+                txtUsuario.Clear();
+                txtSenha.Clear();
+                Show();
+                txtUsuario.Focus();
+            }
+            else
+            {
+                Close(); // fechou a janela no X: encerra o programa
+            }
+        };
 
         Hide();
         principal.Show();

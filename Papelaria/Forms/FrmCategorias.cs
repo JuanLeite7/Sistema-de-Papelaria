@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
@@ -12,6 +11,8 @@ namespace Papelaria.Forms
 {
     public class FrmCategorias : Form
     {
+        private readonly ModoCadastro modo;   // <- NOVO
+
         // CONTROLES
         private readonly TextBox txtPesquisa =
             new() { PlaceholderText = "Pesquisar por nome..." };
@@ -36,9 +37,14 @@ namespace Papelaria.Forms
         private Categoria? categoriaAtual;
 
         // CONSTRUTOR
-        public FrmCategorias()
+        public FrmCategorias(ModoCadastro modo = ModoCadastro.Novo)   // <- MUDOU
         {
-            Text = "Cadastro de Categorias";
+            this.modo = modo;                                          // <- NOVO
+
+            Text = modo == ModoCadastro.Edicao                         // <- MUDOU
+                ? "Editar Categorias"
+                : "Cadastro de Categorias";
+
             Font = Tema.Fonte;
             BackColor = Tema.Fundo;
             ClientSize = new Size(900, 600);
@@ -48,6 +54,7 @@ namespace Papelaria.Forms
             MontarTela();
             CarregarGrid();
             LimparCampos();
+            Tema.AplicarModo(modo, btnNovo, btnSalvar, btnExcluir);    // <- NOVO
         }
 
         // CRIAR DAO
@@ -63,12 +70,10 @@ namespace Papelaria.Forms
         // MONTAGEM DA TELA
         private void MontarTela()
         {
-            Controls.Add(
-                Tema.Cabecalho(
-                    "Categorias",
-                    "Organize os produtos por categoria"
-                )
-            );
+            // <- MUDOU: cabeçalho depende do modo
+            Controls.Add(modo == ModoCadastro.Edicao
+                ? Tema.Cabecalho("Editar categorias", "Selecione uma categoria na lista para alterar os dados")
+                : Tema.Cabecalho("Categorias", "Organize os produtos por categoria"));
 
             var cardLista = Tema.Cartao(20, 92, 860, 320);
 
@@ -186,20 +191,25 @@ namespace Papelaria.Forms
         // SELECIONAR CATEGORIA
         private void Grid_SelectionChanged(object? sender, EventArgs e)
         {
-            if (
-                grid.SelectedRows.Count == 0 ||
-                grid.SelectedRows[0].DataBoundItem is not Categoria c
-            )
+            if (grid.SelectedRows.Count == 0 ||
+                grid.SelectedRows[0].DataBoundItem is not Categoria c)
             {
+                categoriaAtual = null;
+                btnExcluir.Enabled = false;
+                if (modo == ModoCadastro.Edicao) btnSalvar.Enabled = false;
                 return;
             }
 
             categoriaAtual = c;
+            btnExcluir.Enabled = true;
+
+            if (modo == ModoCadastro.Novo)
+                return;
 
             txtNome.Text = c.Nome;
             txtDescricao.Text = c.Descricao;
 
-            btnExcluir.Enabled = true;
+            btnSalvar.Enabled = true;
         }
 
         // LIMPAR CAMPOS
@@ -212,6 +222,7 @@ namespace Papelaria.Forms
 
             grid.ClearSelection();
 
+            btnSalvar.Enabled = modo == ModoCadastro.Novo;   // <- NOVO
             btnExcluir.Enabled = false;
 
             txtNome.Focus();
@@ -240,19 +251,35 @@ namespace Papelaria.Forms
         // SALVAR OU ATUALIZAR
         private void BtnSalvar_Click(object? sender, EventArgs e)
         {
+            // <- NOVO: na edição, só salva se tiver categoria selecionada
+            if (modo == ModoCadastro.Edicao && categoriaAtual == null)
+            {
+                MessageBox.Show(
+                    "Selecione uma categoria na lista para editar.",
+                    "Atenção",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
+                );
+                return;
+            }
+
             if (!ValidarCampos())
                 return;
 
             try
             {
-                var categoria = categoriaAtual ?? new Categoria();
+                // <- MUDOU: cadastro sempre cria novo; edição sempre usa o selecionado
+                var categoria = modo == ModoCadastro.Novo
+                    ? new Categoria()
+                    : categoriaAtual!;
 
                 categoria.Nome = txtNome.Text.Trim();
                 categoria.Descricao = txtDescricao.Text.Trim();
 
                 CategoriaDAO dao = CriarDAO();
 
-                if (categoriaAtual == null)
+                // <- MUDOU: decide pelo modo
+                if (modo == ModoCadastro.Novo)
                     dao.Inserir(categoria);
                 else
                     dao.Atualizar(categoria);

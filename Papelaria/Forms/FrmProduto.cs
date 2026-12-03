@@ -1,5 +1,4 @@
-﻿
-using Papelaria.Model;
+﻿using Papelaria.Model;
 using Papelaria.Util;
 using Papelaria.DAO;
 using Papelaria.Conexao;
@@ -9,9 +8,14 @@ namespace Papelaria.Forms;
 public class FrmProdutos : Form
 {
     // ---------- CONTROLES ----------
+    public enum ModoTela { Consulta, Cadastro, Edicao }   // <- MUDOU (Edicao)
 
     private readonly ProdutoDAO dao =
         new ProdutoDAO(ConexaoMySQL.ConnectionString);
+
+    private readonly ModoTela modo;
+    private Control cardLista = null!;
+    private Control cardForm = null!;
 
     private readonly TextBox txtPesquisa = new()
     {
@@ -69,9 +73,18 @@ public class FrmProdutos : Form
 
     // ---------- CONSTRUTOR ----------
 
-    public FrmProdutos()
+    public FrmProdutos(ModoTela modo = ModoTela.Cadastro)
     {
-        Text = "Cadastro de Produtos";
+        this.modo = modo;
+
+        // <- MUDOU: título por modo
+        Text = modo switch
+        {
+            ModoTela.Consulta => "Consulta de Produtos",
+            ModoTela.Edicao => "Editar Produtos",
+            _ => "Cadastro de Produtos"
+        };
+
         Font = Tema.Fonte;
         BackColor = Tema.Fundo;
 
@@ -87,6 +100,13 @@ public class FrmProdutos : Form
         CarregarGrid();
 
         LimparCampos();
+
+        // <- NOVO: esconde Novo / mostra Excluir só na edição
+        Tema.AplicarModo(
+            modo == ModoTela.Edicao ? ModoCadastro.Edicao : ModoCadastro.Novo,
+            btnNovo, btnSalvar, btnExcluir);
+
+        AplicarModoConsulta();   // <- renomeado (era AplicarModo)
     }
 
     // ---------- CATEGORIAS ----------
@@ -114,16 +134,36 @@ public class FrmProdutos : Form
 
     private void MontarTela()
     {
-        Controls.Add(
-            Tema.Cabecalho(
-                "Produtos",
-                "Cadastro, consulta e controle de produtos"
-            )
-        );
+        // <- MUDOU: cabeçalho por modo
+        var (titulo, subtitulo) = modo switch
+        {
+            ModoTela.Consulta => ("Consulta de Produtos", "Pesquise e filtre os produtos cadastrados"),
+            ModoTela.Edicao => ("Editar produtos", "Selecione um produto na lista para alterar os dados"),
+            _ => ("Produtos", "Cadastro de novos produtos")
+        };
+
+        var cabecalho = Tema.Cabecalho(titulo, subtitulo);
+
+        if (modo == ModoTela.Consulta)
+        {
+            var btnNovoProduto = Tema.Botao("+ Novo produto", Tema.Sucesso, 690, 16, 180, 40);
+            btnNovoProduto.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            btnNovoProduto.Click += (_, _) =>
+            {
+                using var f = new FrmProdutos(ModoTela.Cadastro);
+                f.ShowDialog(this);
+                CarregarGrid();   // atualiza a lista ao voltar
+            };
+            cabecalho.Controls.Add(btnNovoProduto);
+            btnNovoProduto.BringToFront();
+        }
+
+        Controls.Add(cabecalho);
+
 
         // CARTÃO DA LISTA
 
-        var cardLista = Tema.Cartao(20, 92, 860, 320);
+        cardLista = Tema.Cartao(20, 92, 860, 320);
 
         cardLista.Anchor =
             AnchorStyles.Top |
@@ -140,6 +180,9 @@ public class FrmProdutos : Form
         cardLista.Controls.Add(
             Tema.Rotulo("Categoria", 370, 6)
         );
+
+        // <- REMOVIDO: o segundo botão "+ Novo produto" que ficava aqui
+        //    (já existe o do cabeçalho, estava duplicado)
 
         // CAMPOS DE FILTRO
 
@@ -181,7 +224,7 @@ public class FrmProdutos : Form
 
         // CARTÃO DO FORMULÁRIO
 
-        var cardForm = Tema.Cartao(20, 425, 860, 285);
+        cardForm = Tema.Cartao(20, 425, 860, 285);
 
         cardForm.Anchor =
             AnchorStyles.Bottom |
@@ -344,13 +387,20 @@ public class FrmProdutos : Form
 
     private void Grid_SelectionChanged(object? sender, EventArgs e)
     {
-        if (
-            grid.SelectedRows.Count == 0 ||
-            grid.SelectedRows[0].DataBoundItem is not Produto p
-        )
+        if (grid.SelectedRows.Count == 0 ||
+            grid.SelectedRows[0].DataBoundItem is not Produto p)
+        {
+            produtoAtual = null;
+            btnExcluir.Enabled = false;
+            if (modo == ModoTela.Edicao) btnSalvar.Enabled = false;
             return;
+        }
 
         produtoAtual = p;
+        btnExcluir.Enabled = true;
+
+        if (modo == ModoTela.Cadastro)
+            return;
 
         txtNome.Text = p.Nome;
         txtDescricao.Text = p.Descricao;
@@ -365,7 +415,7 @@ public class FrmProdutos : Form
 
         nudEstoque.Enabled = false;
 
-        btnExcluir.Enabled = true;
+        btnSalvar.Enabled = true;
     }
 
     // ---------- LIMPAR CAMPOS ----------
@@ -384,10 +434,12 @@ public class FrmProdutos : Form
         nudEstoque.Value = 0;
         nudEstoqueMin.Value = 0;
 
-        nudEstoque.Enabled = true;
+        // <- MUDOU: na edição o estoque nunca é alterado por aqui
+        nudEstoque.Enabled = modo != ModoTela.Edicao;
 
         grid.ClearSelection();
 
+        btnSalvar.Enabled = modo != ModoTela.Edicao;   // <- NOVO
         btnExcluir.Enabled = false;
 
         txtNome.Focus();
@@ -434,6 +486,18 @@ public class FrmProdutos : Form
 
     private void BtnSalvar_Click(object? sender, EventArgs e)
     {
+        // <- NOVO: na edição, só salva se tiver produto selecionado
+        if (modo == ModoTela.Edicao && produtoAtual == null)
+        {
+            MessageBox.Show(
+                "Selecione um produto na lista para editar.",
+                "Atenção",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning
+            );
+            return;
+        }
+
         if (!ValidarCampos())
             return;
 
@@ -441,7 +505,8 @@ public class FrmProdutos : Form
         {
             var cat = (Categoria)cmbCategoria.SelectedItem!;
 
-            var p = produtoAtual ?? new Produto();
+            // <- MUDOU: edição usa o selecionado; cadastro sempre cria novo
+            var p = modo == ModoTela.Edicao ? produtoAtual! : new Produto();
 
             p.Nome = txtNome.Text.Trim();
             p.Descricao = txtDescricao.Text.Trim();
@@ -453,7 +518,8 @@ public class FrmProdutos : Form
             p.Preco = nudPreco.Value;
             p.EstoqueMinimo = (int)nudEstoqueMin.Value;
 
-            if (produtoAtual == null)
+            // <- MUDOU: estoque inicial só no cadastro
+            if (modo != ModoTela.Edicao)
                 p.Estoque = (int)nudEstoque.Value;
 
             SalvarProduto(p);
@@ -543,5 +609,23 @@ public class FrmProdutos : Form
     private void ExcluirProduto(int id)
     {
         dao.Excluir(id);
+    }
+
+
+    // <- renomeado: só vale para o modo Consulta
+    private void AplicarModoConsulta()
+    {
+        if (modo != ModoTela.Consulta)
+            return;
+
+        // Esconde o formulário de edição
+        cardForm.Visible = false;
+
+        // A lista ocupa o espaço que sobrou (a grade acompanha por causa do Anchor)
+        cardLista.Height = ClientSize.Height - cardLista.Top - 20;
+
+        // Só leitura
+        grid.ReadOnly = true;
+        grid.MultiSelect = false;
     }
 }
