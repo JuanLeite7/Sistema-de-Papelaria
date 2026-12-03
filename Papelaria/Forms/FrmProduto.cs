@@ -77,7 +77,6 @@ public class FrmProdutos : Form
     {
         this.modo = modo;
 
-        // <- MUDOU: título por modo
         Text = modo switch
         {
             ModoTela.Consulta => "Consulta de Produtos",
@@ -628,5 +627,4 @@ public class FrmProdutos : Form
         grid.ReadOnly = true;
         grid.MultiSelect = false;
     }
-}
 }
