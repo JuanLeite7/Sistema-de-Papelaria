@@ -259,7 +259,7 @@ public class FrmPrincipal : Form
                 () => { new FrmHistoricoVendas().ShowDialog(this); }),
 
             new Atalho("Relatório", Tema.Primaria,
-                () => { EmConstrucao("Relatório de Vendas"); })
+                () => { new FrmRelatorioVendas().ShowDialog(this); })
         },
         new PainelVendas()
     ));
@@ -313,7 +313,7 @@ public class FrmPrincipal : Form
             new Atalho("Consulta Estoque", Tema.Alerta,
                 () => { new FrmConsultaEstoque().ShowDialog(this); }),
 
-            new Atalho("Produtos", Tema.Primaria, 
+            new Atalho("Produtos", Tema.Primaria,
                 () => { new FrmProdutos(ModoTela.Consulta).ShowDialog(); }),
 }
     ));
@@ -514,7 +514,7 @@ public class FrmPrincipal : Form
             new Atalho("Nova venda", Tema.Sucesso,
                 () => { new FrmNovaVenda().ShowDialog(this); }),
 
-            new Atalho("Estoque", Tema.Primaria, 
+            new Atalho("Estoque", Tema.Primaria,
                 () => { new FrmConsultaEstoque().ShowDialog(); }),
 
             new Atalho("Clientes", Tema.Primaria,

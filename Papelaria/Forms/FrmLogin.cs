@@ -71,7 +71,7 @@ public class FrmLogin : Form
         Controls.Add(esquerda);  // Left depois
 
         btnEntrar.Click += BtnEntrar_Click;
-        btnSair.Click += (_, _) => Close(); 
+        btnSair.Click += (_, _) => Close();
     }
 
 
@@ -131,4 +131,3 @@ public class FrmLogin : Form
         principal.Show();
     }
 }
-
