@@ -175,4 +175,16 @@ public static class Tema
         g.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
         g.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
     }
+    /// <summary>Ajusta os botões de acordo com o modo (cadastro x edição).</summary>
+    public static void AplicarModo(ModoCadastro modo, Button novo, Button salvar, Button excluir)
+    {
+        if (modo != ModoCadastro.Edicao)
+            return;   // cadastro: Novo, Salvar e Excluir como sempre
+
+        novo.Visible = false;
+        salvar.Left = novo.Left;               // ocupa o lugar do "Novo"
+        excluir.Left = salvar.Right + 10;
+    }
 }
+
+public enum ModoCadastro { Novo, Edicao }
