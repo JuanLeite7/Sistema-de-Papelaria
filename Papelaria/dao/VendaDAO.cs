@@ -48,6 +48,21 @@ namespace Papelaria.DAO
         }
 
 
+        // VALIDAR QUANTIDADE DE PARCELAS
+        private void ValidarParcelamento(Venda venda)
+        {
+            if (string.Equals(venda.FormaPagamento, "Cartão de crédito",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                if (venda.QuantidadeParcelas < 1 || venda.QuantidadeParcelas > 10)
+                    throw new Exception("O cartão de crédito permite parcelamento de 1x até 10x.");
+            }
+            else
+            {
+                venda.QuantidadeParcelas = 1;
+            }
+        }
+
         private void Exec(
             MySqlConnection conexao,
             MySqlTransaction transacao,
@@ -90,14 +105,15 @@ namespace Papelaria.DAO
 
             venda.Subtotal = subtotalCalculado;
             venda.Total = venda.Subtotal - venda.Desconto;
+            ValidarParcelamento(venda);
 
             string sqlVenda = @"
         INSERT INTO Vendas
         (id_cliente, id_usuario, data_venda,
-         valor_total, forma_pagamento, status)
+         valor_total, forma_pagamento, quantidade_parcelas, status)
         VALUES
         (@cliente, @usuario, @data,
-         @total, @pagamento, 'CONCLUIDA')";
+         @total, @pagamento, @parcelas, 'CONCLUIDA')";
 
             string sqlVerificarEstoque = @"
         SELECT quantidade_atual
@@ -173,6 +189,9 @@ namespace Papelaria.DAO
                         comando.Parameters.Add("@pagamento", MySqlDbType.VarChar)
                             .Value = (object?)ConverterPagamento(venda.FormaPagamento)
                             ?? DBNull.Value;
+
+                        comando.Parameters.Add("@parcelas", MySqlDbType.Int32)
+                            .Value = venda.QuantidadeParcelas;
 
                         comando.ExecuteNonQuery();
 
@@ -316,6 +335,7 @@ namespace Papelaria.DAO
 
             venda.Subtotal = subtotal;
             venda.Total = subtotal - venda.Desconto;
+            ValidarParcelamento(venda);
 
             string? pagamento = ConverterPagamento(venda.FormaPagamento);
 
@@ -333,10 +353,10 @@ namespace Papelaria.DAO
                             string sql = @"
                         INSERT INTO Vendas
                         (id_cliente, id_usuario, data_venda,
-                         valor_total, forma_pagamento, status)
+                         valor_total, forma_pagamento, quantidade_parcelas, status)
                         VALUES
                         (@cliente, @usuario, @data,
-                         @total, @pagamento, 'PENDENTE')";
+                         @total, @pagamento, @parcelas, 'PENDENTE')";
 
                             using (MySqlCommand comando = new MySqlCommand(
                                 sql, conexao, transacao))
@@ -357,6 +377,9 @@ namespace Papelaria.DAO
                                 comando.Parameters.Add("@pagamento", MySqlDbType.VarChar)
                                     .Value = (object?)pagamento ?? DBNull.Value;
 
+                                comando.Parameters.Add("@parcelas", MySqlDbType.Int32)
+                                    .Value = venda.QuantidadeParcelas;
+
                                 comando.ExecuteNonQuery();
 
                                 venda.Id = Convert.ToInt32(comando.LastInsertedId);
@@ -370,7 +393,8 @@ namespace Papelaria.DAO
                             id_usuario = @usuario,
                             data_venda = @data,
                             valor_total = @total,
-                            forma_pagamento = @pagamento
+                            forma_pagamento = @pagamento,
+                            quantidade_parcelas = @parcelas
                         WHERE id_venda = @id
                         AND status = 'PENDENTE'";
 
@@ -392,6 +416,9 @@ namespace Papelaria.DAO
 
                                 comando.Parameters.Add("@pagamento", MySqlDbType.VarChar)
                                     .Value = (object?)pagamento ?? DBNull.Value;
+
+                                comando.Parameters.Add("@parcelas", MySqlDbType.Int32)
+                                    .Value = venda.QuantidadeParcelas;
 
                                 comando.Parameters.Add("@id", MySqlDbType.Int32)
                                     .Value = venda.Id;
@@ -484,6 +511,7 @@ namespace Papelaria.DAO
             v.data_venda,
             v.valor_total,
             v.forma_pagamento,
+            v.quantidade_parcelas,
             v.status,
             COALESCE(SUM(i.desconto), 0) AS desconto_total
         FROM Vendas v
@@ -493,7 +521,7 @@ namespace Papelaria.DAO
           AND v.status = 'PENDENTE'
         GROUP BY
             v.id_venda, v.id_cliente, v.data_venda,
-            v.valor_total, v.forma_pagamento, v.status";
+            v.valor_total, v.forma_pagamento, v.quantidade_parcelas, v.status";
 
             using (MySqlConnection conexao =
                 new MySqlConnection(_connectionString))
@@ -521,6 +549,8 @@ namespace Papelaria.DAO
                                 Data = reader.GetDateTime("data_venda"),
 
                                 Total = reader.GetDecimal("valor_total"),
+
+                                QuantidadeParcelas = reader.GetInt32("quantidade_parcelas"),
 
                                 Desconto = reader.GetDecimal("desconto_total"),
 
@@ -686,6 +716,7 @@ namespace Papelaria.DAO
             v.data_venda,
             v.valor_total,
             v.forma_pagamento,
+            v.quantidade_parcelas,
             COALESCE((SELECT SUM(iv.desconto)
                       FROM ItensVenda iv
                       WHERE iv.id_venda = v.id_venda), 0) AS desconto_total
@@ -727,6 +758,7 @@ namespace Papelaria.DAO
                                     ClienteNome = reader.GetString("cliente_nome"),
                                     Data = reader.GetDateTime("data_venda"),
                                     Total = reader.GetDecimal("valor_total"),
+                                    QuantidadeParcelas = reader.GetInt32("quantidade_parcelas"),
                                     Desconto = reader.GetDecimal("desconto_total"),
                                     FormaPagamento = reader.IsDBNull(
     reader.GetOrdinal("forma_pagamento"))

@@ -8,7 +8,6 @@ namespace Papelaria.Forms;
 
 public class FrmNovaVenda : Form
 {
-
     // ---------- CONTROLES ----------
     private readonly ComboBox cmbCliente = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly ComboBox cmbProduto = new() { DropDownStyle = ComboBoxStyle.DropDownList };
@@ -17,15 +16,37 @@ public class FrmNovaVenda : Form
     private readonly Button btnAdicionar = Tema.Botao("Adicionar", Tema.Primaria, 790, 31, 155, 38);
     private readonly Button btnNovoCliente = Tema.Botao("Novo cliente", Tema.Primaria, 830, 22, 150, 38);
     private readonly Button btnSalvar = Tema.Botao("Salvar venda", Tema.Primaria, 495, 95, 140, 42);
-    private int vendaId;       // 0 = venda nova; >0 = venda pendente em edição
-    private bool alterado;     // true quando há mudanças não salvas
+
+    private int vendaId;
+    private bool alterado;
+    private bool carregando;
 
     private readonly DataGridView grid = new();
     private readonly BindingList<ItemVenda> carrinho = new();
 
     private readonly ComboBox cmbPagamento = new() { DropDownStyle = ComboBoxStyle.DropDownList };
-    private readonly NumericUpDown nudDesconto = new() { DecimalPlaces = 2, ThousandsSeparator = true, Maximum = 0 };
-    private readonly Label lblSubtotal = new() { AutoSize = true, ForeColor = Tema.TextoSuave, Font = Tema.Fonte };
+    private readonly ComboBox cmbParcelas = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly Label lblValorParcela = new()
+    {
+        AutoSize = true,
+        ForeColor = Tema.TextoSuave,
+        Font = Tema.Fonte
+    };
+
+    private readonly NumericUpDown nudDesconto = new()
+    {
+        DecimalPlaces = 2,
+        ThousandsSeparator = true,
+        Maximum = 0
+    };
+
+    private readonly Label lblSubtotal = new()
+    {
+        AutoSize = true,
+        ForeColor = Tema.TextoSuave,
+        Font = Tema.Fonte
+    };
+
     private readonly Label lblTotal = new()
     {
         AutoSize = true,
@@ -37,6 +58,7 @@ public class FrmNovaVenda : Form
     private readonly Button btnRemover = Tema.Botao("Remover item", Tema.Perigo, 205, 95, 140, 42);
     private readonly Button btnLimpar = Tema.Botao("Limpar tudo", Tema.Alerta, 355, 95, 130, 42);
     private readonly Button btnFechar = Tema.Botao("Fechar", Tema.Neutro, 825, 95, 120, 42);
+
     private readonly VendaDAO vendaDao = new(ConexaoMySQL.ConnectionString);
 
     public FrmNovaVenda(int vendaPendenteId = 0)
@@ -53,7 +75,8 @@ public class FrmNovaVenda : Form
         MontarTela();
         NovaVenda();
 
-        if (vendaPendenteId > 0) CarregarPendente(vendaPendenteId);
+        if (vendaPendenteId > 0)
+            CarregarPendente(vendaPendenteId);
     }
 
     // ---------- COMBOS ----------
@@ -81,10 +104,10 @@ public class FrmNovaVenda : Form
     private void MontarTela()
     {
         Controls.Add(Tema.Cabecalho("Nova Venda", "Monte o carrinho e finalize a venda"));
+
         btnNovoCliente.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         Controls.Add(btnNovoCliente);
         btnNovoCliente.BringToFront();
-
 
         // Cartão: adicionar produto
         var cardAdd = Tema.Cartao(20, 86, 960, 115);
@@ -101,12 +124,16 @@ public class FrmNovaVenda : Form
 
         btnAdicionar.Anchor = AnchorStyles.Top | AnchorStyles.Right;
 
-        cardAdd.Controls.AddRange(new Control[] { cmbCliente, cmbProduto, nudQtd, lblInfoProduto, btnAdicionar });
+        cardAdd.Controls.AddRange(new Control[]
+        {
+            cmbCliente, cmbProduto, nudQtd, lblInfoProduto, btnAdicionar
+        });
         Controls.Add(cardAdd);
 
         // Cartão: carrinho
         var cardCarrinho = Tema.Cartao(20, 213, 960, 330);
-        cardCarrinho.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+        cardCarrinho.Anchor = AnchorStyles.Top | AnchorStyles.Left |
+                              AnchorStyles.Right | AnchorStyles.Bottom;
 
         var lblCarrinho = new Label
         {
@@ -120,23 +147,41 @@ public class FrmNovaVenda : Form
         Tema.EstilizarGrid(grid);
         grid.Location = new Point(15, 50);
         grid.Size = new Size(930, 268);
-        grid.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom;
+        grid.Anchor = AnchorStyles.Top | AnchorStyles.Left |
+                      AnchorStyles.Right | AnchorStyles.Bottom;
         ConfigurarGrid();
 
         cardCarrinho.Controls.Add(lblCarrinho);
         cardCarrinho.Controls.Add(grid);
         Controls.Add(cardCarrinho);
 
-        // Cartão: pagamento, totais e botões
+        // Cartão: pagamento, parcelamento, totais e botões
         var cardTotais = Tema.Cartao(20, 555, 960, 150);
-        cardTotais.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        cardTotais.Anchor = AnchorStyles.Bottom | AnchorStyles.Left |
+                            AnchorStyles.Right;
 
-        cmbPagamento.Items.AddRange(new object[] { "Dinheiro", "Cartão de débito", "Cartão de crédito", "Pix" });
+        cmbPagamento.Items.AddRange(new object[]
+        {
+            "Dinheiro", "Cartão de débito", "Cartão de crédito", "Pix"
+        });
+
+        cmbParcelas.Items.AddRange(
+            Enumerable.Range(1, 10).Select(i => (object)$"{i}x").ToArray());
+        cmbParcelas.SelectedIndex = 0;
+        cmbParcelas.Visible = false;
 
         cardTotais.Controls.Add(Tema.Rotulo("Forma de pagamento *", 15, 15));
-        cardTotais.Controls.Add(Tema.Rotulo("Desconto (R$)", 250, 15));
+        cardTotais.Controls.Add(Tema.Rotulo("Parcelamento", 250, 15));
+        cardTotais.Controls.Add(Tema.Rotulo("Desconto (R$)", 390, 15));
+
         Tema.Posicionar(cmbPagamento, 15, 38, 220);
-        Tema.Posicionar(nudDesconto, 250, 38, 130);
+        Tema.Posicionar(cmbParcelas, 250, 38, 120);
+        Tema.Posicionar(nudDesconto, 390, 38, 130);
+
+        lblValorParcela.Location = new Point(250, 68);
+        lblValorParcela.Visible = false;
+        lblValorParcela.AutoSize = true;
+
         lblSubtotal.Location = new Point(560, 18);
         lblTotal.Location = new Point(558, 40);
 
@@ -144,14 +189,24 @@ public class FrmNovaVenda : Form
 
         cardTotais.Controls.AddRange(new Control[]
         {
-            cmbPagamento, nudDesconto, lblSubtotal, lblTotal,
-            btnFinalizar, btnSalvar, btnRemover, btnLimpar, btnFechar
-
+            cmbPagamento, cmbParcelas, nudDesconto, lblValorParcela,
+            lblSubtotal, lblTotal, btnFinalizar, btnSalvar,
+            btnRemover, btnLimpar, btnFechar
         });
         Controls.Add(cardTotais);
 
         // Eventos
         cmbProduto.SelectedIndexChanged += (_, _) => AtualizarInfoProduto();
+        cmbPagamento.SelectedIndexChanged += (_, _) => AtualizarParcelamento();
+        cmbParcelas.SelectedIndexChanged += (_, _) =>
+        {
+            if (!carregando)
+            {
+                alterado = true;
+                AtualizarValorParcela();
+            }
+        };
+
         btnAdicionar.Click += BtnAdicionar_Click;
         btnRemover.Click += BtnRemover_Click;
         btnLimpar.Click += BtnLimpar_Click;
@@ -159,38 +214,93 @@ public class FrmNovaVenda : Form
         btnFechar.Click += (_, _) => Close();
         btnSalvar.Click += BtnSalvar_Click;
         btnNovoCliente.Click += BtnNovoCliente_Click;
-        nudDesconto.ValueChanged += (_, _) => { alterado = true; RecalcularTotais(); };
 
-        // Avisa se tentar sair com itens no carrinho (também vale pro X da janela)
+        nudDesconto.ValueChanged += (_, _) =>
+        {
+            if (!carregando)
+                alterado = true;
+            RecalcularTotais();
+        };
+
         FormClosing += (_, e) =>
         {
             if (alterado && carrinho.Count > 0 &&
-                MessageBox.Show("Há itens não salvos no carrinho. Sair mesmo assim?", "Atenção",
-                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.No)
+                MessageBox.Show("Há itens não salvos no carrinho. Sair mesmo assim?",
+                    "Atenção", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.No)
                 e.Cancel = true;
         };
     }
+
+    // ---------- PARCELAMENTO ----------
+    private int ObterQuantidadeParcelas()
+    {
+        if (cmbPagamento.SelectedItem?.ToString() != "Cartão de crédito")
+            return 1;
+
+        return cmbParcelas.SelectedIndex < 0 ? 1 : cmbParcelas.SelectedIndex + 1;
+    }
+
+    private void AtualizarParcelamento()
+    {
+        bool cartaoCredito =
+            cmbPagamento.SelectedItem?.ToString() == "Cartão de crédito";
+
+        cmbParcelas.Visible = cartaoCredito;
+        lblValorParcela.Visible = cartaoCredito;
+
+        if (!cartaoCredito && cmbParcelas.SelectedIndex != 0)
+        {
+            carregando = true;
+            cmbParcelas.SelectedIndex = 0;
+            carregando = false;
+        }
+
+        AtualizarValorParcela();
+    }
+
+    private void AtualizarValorParcela()
+    {
+        if (cmbPagamento.SelectedItem?.ToString() != "Cartão de crédito")
+        {
+            lblValorParcela.Text = "";
+            return;
+        }
+
+        int parcelas = ObterQuantidadeParcelas();
+        decimal total = carrinho.Sum(i => i.Subtotal) - nudDesconto.Value;
+        decimal valorParcela = parcelas > 0
+            ? Math.Round(total / parcelas, 2, MidpointRounding.AwayFromZero)
+            : total;
+
+        lblValorParcela.Text = $"{parcelas}x de {valorParcela:C2} sem juros";
+    }
+
     // ---------- GRID DO CARRINHO ----------
     private void ConfigurarGrid()
     {
         grid.AutoGenerateColumns = true;
         grid.DataSource = carrinho;
 
-        // Ajustes só se a coluna existir
-        if (grid.Columns["ProdutoId"] is { } colId) colId.Visible = false;
-        if (grid.Columns["ProdutoNome"] is { } colProd) colProd.HeaderText = "Produto";
+        if (grid.Columns["ProdutoId"] is { } colId)
+            colId.Visible = false;
+
+        if (grid.Columns["ProdutoNome"] is { } colProd)
+            colProd.HeaderText = "Produto";
+
         if (grid.Columns["Quantidade"] is { } colQtd)
         {
             colQtd.HeaderText = "Qtd";
             colQtd.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
             colQtd.Width = 80;
         }
+
         if (grid.Columns["PrecoUnitario"] is { } colPreco)
         {
             colPreco.HeaderText = "Preço unit.";
             colPreco.DefaultCellStyle.Format = "C2";
             colPreco.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
         }
+
         if (grid.Columns["Subtotal"] is { } colSub)
         {
             colSub.DefaultCellStyle.Format = "C2";
@@ -220,16 +330,18 @@ public class FrmNovaVenda : Form
     private void RecalcularTotais()
     {
         decimal subtotal = carrinho.Sum(i => i.Subtotal);
-
-        nudDesconto.Maximum = subtotal; // desconto nunca passa do subtotal
+        nudDesconto.Maximum = subtotal;
         decimal total = subtotal - nudDesconto.Value;
 
         lblSubtotal.Text = $"Subtotal: {subtotal:C2}";
         lblTotal.Text = $"Total: {total:C2}";
+        AtualizarValorParcela();
     }
 
     private void NovaVenda()
     {
+        carregando = true;
+
         vendaId = 0;
         alterado = false;
         Text = "Nova Venda";
@@ -237,10 +349,15 @@ public class FrmNovaVenda : Form
         cmbCliente.SelectedIndex = 0;
         cmbProduto.SelectedIndex = -1;
         cmbPagamento.SelectedIndex = -1;
+        cmbParcelas.SelectedIndex = 0;
         nudQtd.Value = 1;
         nudDesconto.Value = 0;
+
+        carregando = false;
+        AtualizarParcelamento();
         RecalcularTotais();
         AtualizarInfoProduto();
+        alterado = false;
     }
 
     // ---------- AÇÕES ----------
@@ -271,7 +388,7 @@ public class FrmNovaVenda : Form
         if (existente != null)
         {
             existente.Quantidade += qtd;
-            carrinho.ResetItem(carrinho.IndexOf(existente)); // atualiza a linha no grid
+            carrinho.ResetItem(carrinho.IndexOf(existente));
         }
         else
         {
@@ -294,10 +411,11 @@ public class FrmNovaVenda : Form
 
     private void BtnRemover_Click(object? sender, EventArgs e)
     {
-        if (grid.SelectedRows.Count == 0 || grid.SelectedRows[0].DataBoundItem is not ItemVenda item)
+        if (grid.SelectedRows.Count == 0 ||
+            grid.SelectedRows[0].DataBoundItem is not ItemVenda item)
         {
-            MessageBox.Show("Clique no item do carrinho que deseja remover.", "Atenção",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show("Clique no item do carrinho que deseja remover.",
+                "Atenção", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -312,10 +430,12 @@ public class FrmNovaVenda : Form
     {
         if (carrinho.Count > 0)
         {
-            var resp = MessageBox.Show("Limpar o carrinho e começar de novo?", "Confirmação",
-                MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (resp != DialogResult.Yes) return;
+            var resp = MessageBox.Show("Limpar o carrinho e começar de novo?",
+                "Confirmação", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            if (resp != DialogResult.Yes)
+                return;
         }
+
         NovaVenda();
     }
 
@@ -326,6 +446,7 @@ public class FrmNovaVenda : Form
             Aviso("Adicione pelo menos um produto ao carrinho.", cmbProduto);
             return;
         }
+
         if (cmbPagamento.SelectedItem is not string pagamento)
         {
             Aviso("Selecione a forma de pagamento.", cmbPagamento);
@@ -335,10 +456,18 @@ public class FrmNovaVenda : Form
         decimal subtotal = carrinho.Sum(i => i.Subtotal);
         decimal desconto = nudDesconto.Value;
         decimal total = subtotal - desconto;
+        int parcelas = ObterQuantidadeParcelas();
 
-        var resp = MessageBox.Show($"Finalizar a venda no valor de {total:C2}?", "Confirmação",
-            MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-        if (resp != DialogResult.Yes) return;
+        string detalheParcelas = pagamento == "Cartão de crédito"
+            ? $"\nParcelamento: {parcelas}x de {Math.Round(total / parcelas, 2, MidpointRounding.AwayFromZero):C2} sem juros"
+            : "";
+
+        var resp = MessageBox.Show(
+            $"Finalizar a venda no valor de {total:C2}?{detalheParcelas}",
+            "Confirmação", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+        if (resp != DialogResult.Yes)
+            return;
 
         try
         {
@@ -350,6 +479,7 @@ public class FrmNovaVenda : Form
                 ClienteId = cliente.Id == 0 ? null : cliente.Id,
                 ClienteNome = cliente.Nome,
                 FormaPagamento = pagamento,
+                QuantidadeParcelas = parcelas,
                 Subtotal = subtotal,
                 Desconto = desconto,
                 Total = total,
@@ -358,23 +488,24 @@ public class FrmNovaVenda : Form
 
             vendaDao.Registrar(venda, Sessao.UsuarioId);
 
-            if (vendaId > 0) vendaDao.ExcluirPendente(vendaId);   // a pendente vira a venda finalizada
+            if (vendaId > 0)
+                vendaDao.ExcluirPendente(vendaId);
 
-            MessageBox.Show($"Venda #{venda.Id} registrada com sucesso!\nTotal: {venda.Total:C2}", "Sucesso",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(
+                $"Venda #{venda.Id} registrada com sucesso!\nTotal: {venda.Total:C2}",
+                "Sucesso", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
             NovaVenda();
             RecarregarProdutos();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);  // sem o prefixo, o DAO já coloca
+            MessageBox.Show(ex.Message, "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 
     private void BtnNovoCliente_Click(object? sender, EventArgs e)
     {
-        // TODO: trocar por um formulário de cadastro rápido (ex.: new FrmClienteCadastro().ShowDialog())
         new FrmClientes().ShowDialog();
         RecarregarClientes();
     }
@@ -383,9 +514,16 @@ public class FrmNovaVenda : Form
     {
         int idAtual = (cmbCliente.SelectedItem as Cliente)?.Id ?? 0;
         cmbCliente.Items.Clear();
-        CarregarClientes();   // deixa "Consumidor final" selecionado
+        CarregarClientes();
+
         foreach (var item in cmbCliente.Items)
-            if (item is Cliente c && c.Id == idAtual) { cmbCliente.SelectedItem = item; break; }
+        {
+            if (item is Cliente c && c.Id == idAtual)
+            {
+                cmbCliente.SelectedItem = item;
+                break;
+            }
+        }
     }
 
     private void BtnSalvar_Click(object? sender, EventArgs e)
@@ -403,24 +541,25 @@ public class FrmNovaVenda : Form
 
             var venda = new Venda
             {
-                Id = vendaId,                                   // 0 = cria, >0 = atualiza a pendente
+                Id = vendaId,
                 Data = DateTime.Now,
                 ClienteId = cliente.Id == 0 ? null : cliente.Id,
                 ClienteNome = cliente.Nome,
-                FormaPagamento = cmbPagamento.SelectedItem as string,   // pode ser nulo
+                FormaPagamento = cmbPagamento.SelectedItem as string,
+                QuantidadeParcelas = ObterQuantidadeParcelas(),
                 Subtotal = subtotal,
                 Desconto = nudDesconto.Value,
                 Total = subtotal - nudDesconto.Value,
-                Status = "Pendente",
+                Status = "PENDENTE",
                 Itens = carrinho.ToList()
             };
 
             vendaId = vendaDao.SalvarPendente(venda, Sessao.UsuarioId);
             alterado = false;
 
-            MessageBox.Show($"Venda #{vendaId} salva como pendente.", "Salva",
-                MessageBoxButtons.OK, MessageBoxIcon.Information);
-            Close();   // não pergunta nada, pois alterado = false
+            MessageBox.Show($"Venda #{vendaId} salva como pendente.",
+                "Salva", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Close();
         }
         catch (Exception ex)
         {
@@ -431,29 +570,46 @@ public class FrmNovaVenda : Form
     private void CarregarPendente(int id)
     {
         var v = vendaDao.Carregar(id);
-        if (v == null || v.Status != "Pendente")
+
+        if (v == null || !string.Equals(v.Status, "PENDENTE", StringComparison.OrdinalIgnoreCase))
         {
             MessageBox.Show("Venda pendente não encontrada.", "Aviso");
             return;
         }
 
+        carregando = true;
         vendaId = v.Id;
         Text = $"Venda #{v.Id} (pendente)";
 
         foreach (var item in cmbCliente.Items)
-            if (item is Cliente c && c.Id == (v.ClienteId ?? 0)) { cmbCliente.SelectedItem = item; break; }
+        {
+            if (item is Cliente c && c.Id == (v.ClienteId ?? 0))
+            {
+                cmbCliente.SelectedItem = item;
+                break;
+            }
+        }
 
-        foreach (var i in v.Itens) carrinho.Add(i);
-        if (v.FormaPagamento != null) cmbPagamento.SelectedItem = v.FormaPagamento;
+        foreach (var item in v.Itens)
+            carrinho.Add(item);
 
-        RecalcularTotais();                 // ajusta o Maximum do desconto antes de preencher
+        if (!string.IsNullOrWhiteSpace(v.FormaPagamento))
+            cmbPagamento.SelectedItem = v.FormaPagamento;
+
+        int parcelas = Math.Clamp(v.QuantidadeParcelas, 1, 10);
+        cmbParcelas.SelectedIndex = parcelas - 1;
+
+        RecalcularTotais();
         nudDesconto.Value = Math.Min(v.Desconto, nudDesconto.Maximum);
+        carregando = false;
+
+        AtualizarParcelamento();
         AtualizarInfoProduto();
         alterado = false;
     }
 
     private static List<Cliente> ListarClientes()
-    => new ClienteDAO(ConexaoMySQL.ConnectionString).ListarClientes();
+        => new ClienteDAO(ConexaoMySQL.ConnectionString).ListarClientes();
 
     private static List<Produto> ListarProdutos()
         => new ProdutoDAO(ConexaoMySQL.ConnectionString).Listar("", 0);

@@ -247,3 +247,8 @@ USE papelaria_db;
 ALTER TABLE MovimentacoesEstoque
 ADD COLUMN observacao VARCHAR(500) NULL,
 ADD COLUMN estoque_apos INT NOT NULL DEFAULT 0;
+
+USE papelaria_db;
+
+ALTER TABLE Vendas
+ADD COLUMN quantidade_parcelas INT NOT NULL DEFAULT 1;
