@@ -242,13 +242,17 @@ SELECT * FROM PedidosCompra;
 SELECT * FROM ItensPedidoCompra;
 SELECT * FROM Promocoes;
 
-USE papelaria_db;
+-- Alterações 
 
 ALTER TABLE MovimentacoesEstoque
 ADD COLUMN observacao VARCHAR(500) NULL,
 ADD COLUMN estoque_apos INT NOT NULL DEFAULT 0;
 
-USE papelaria_db;
-
 ALTER TABLE Vendas
 ADD COLUMN quantidade_parcelas INT NOT NULL DEFAULT 1;
+
+
+ALTER TABLE Vendas
+    ADD COLUMN id_promocao INT NULL,
+    ADD CONSTRAINT fk_venda_promocao
+        FOREIGN KEY (id_promocao) REFERENCES Promocoes(id_promocao);
