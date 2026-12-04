@@ -247,7 +247,6 @@ Se o endereço mudou, utilize a URL exibida no botão Code do GitHub.
 1. Abra o MySQL Workbench e conecte-se ao seu servidor.
 2. Abra o arquivo `papelaria_db.sql` e execute o script inteiro
 
-> ⚠️ Na primeira linha do script, o comando `CREATE DATABASE papelaria_db` está **sem ponto e vírgula** no final. Antes de executar, adicione o `;` (`CREATE DATABASE papelaria_db;`) e rode novamente.
 
 ### 3. Configurar a conexão
 
@@ -257,10 +256,6 @@ Abra `Papelaria/ConexaoMySql/ConexaoMYSql.cs` e ajuste a string de conexão para
 private static string connectionString =
     "Server=localhost;Port=3306;Database=papelaria_db;User ID=root;Password=SUA_SENHA;";
 ```
-
-> Não envie sua senha real para o GitHub.
-
----
 
 ## 11. Execução do sistema
 
@@ -280,19 +275,9 @@ Os pacotes NuGet (MySqlConnector e MySql.Data) são restaurados automaticamente.
 
 O login é feito com **e-mail** e senha. O script cria um usuário administrador:
 
-| Perfil | E-mail |
+| Perfil | E-mail | senha 
 |---|---|
-| Administrador | `admin@papelaria.com` |
-
-> Utilize a senha de teste definida pela equipe; o script contém apenas seu hash. Os demais usuários de exemplo (Guilherme Cosme, Patricia Kaiane e Guilherme Francisquini) têm hashes de teste fictícios e **não conseguem fazer login** até que a senha seja redefinida.
-
-### Pontos de revisão
-
-- O SQL atual aceita os status de venda `CONCLUIDA` e `CANCELADA`, mas o código também prevê `PENDENTE`. É necessário compatibilizar essas definições para utilizar vendas pendentes.
-- A coluna `id_promocao` existe no SQL, mas a gravação da referência no DAO de vendas precisa ser revisada.
-- As funcionalidades foram descritas a partir do código e do script. A execução e os testes de integração não foram confirmados nesta revisão.
-
----
+| Administrador | `admin@papelaria.com` | 123456
 
 ## 12. Capturas de tela
 
