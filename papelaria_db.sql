@@ -1,5 +1,3 @@
-CREATE DATABASE papelaria_db
-
 USE papelaria_db;
 
 CREATE TABLE Usuarios (
@@ -58,17 +56,45 @@ CREATE TABLE Estoque (
     FOREIGN KEY (id_produto) REFERENCES Produtos(id_produto)
 );
 
+CREATE TABLE MovimentacoesEstoque (
+    id_movimentacao INT AUTO_INCREMENT PRIMARY KEY,
+    id_produto INT NOT NULL,
+    tipo ENUM('ENTRADA', 'SAIDA', 'AJUSTE') NOT NULL,
+    quantidade INT NOT NULL,
+    data_movimentacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    observacao VARCHAR(500) NULL,
+    estoque_apos INT NOT NULL DEFAULT 0,
+    FOREIGN KEY (id_produto) REFERENCES Produtos(id_produto)
+);
+
+CREATE TABLE Promocoes (
+    id_promocao INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(120) NOT NULL,
+    descricao VARCHAR(255),
+    percentual_desconto DECIMAL(5,2) NOT NULL,
+    data_inicio DATE NOT NULL,
+    data_fim DATE NOT NULL,
+    status BOOLEAN NOT NULL DEFAULT TRUE,
+    CHECK (percentual_desconto > 0 AND percentual_desconto <= 100),
+    CHECK (data_fim >= data_inicio)
+);
+
 CREATE TABLE Vendas (
     id_venda INT AUTO_INCREMENT PRIMARY KEY,
     id_cliente INT,
     id_usuario INT NOT NULL,
+    id_promocao INT NULL,
     data_venda DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     valor_total DECIMAL(10,2) NOT NULL DEFAULT 0,
+    quantidade_parcelas INT NOT NULL DEFAULT 1,
     forma_pagamento ENUM('DINHEIRO', 'PIX', 'CARTAO_CREDITO', 'CARTAO_DEBITO') NOT NULL,
     status ENUM('CONCLUIDA', 'CANCELADA') NOT NULL DEFAULT 'CONCLUIDA',
     CHECK (valor_total >= 0),
+    CHECK (quantidade_parcelas >= 1),
     FOREIGN KEY (id_cliente) REFERENCES Clientes(id_cliente) ON DELETE SET NULL,
-    FOREIGN KEY (id_usuario) REFERENCES Usuarios(id_usuario)
+    FOREIGN KEY (id_usuario) REFERENCES Usuarios(id_usuario),
+    CONSTRAINT fk_venda_promocao
+    FOREIGN KEY (id_promocao) REFERENCES Promocoes(id_promocao)
 );
 
 CREATE TABLE ItensVenda (
@@ -108,42 +134,8 @@ CREATE TABLE ItensPedidoCompra (
     FOREIGN KEY (id_produto) REFERENCES Produtos(id_produto)
 );
 
-CREATE TABLE Promocoes (
-    id_promocao INT AUTO_INCREMENT PRIMARY KEY,
-    nome VARCHAR(120) NOT NULL,
-    descricao VARCHAR(255),
-    percentual_desconto DECIMAL(5,2) NOT NULL,
-    data_inicio DATE NOT NULL,
-    data_fim DATE NOT NULL,
-    status BOOLEAN NOT NULL DEFAULT TRUE,
-    CHECK (percentual_desconto > 0 AND percentual_desconto <= 100),
-    CHECK (data_fim >= data_inicio)
-);
-
-CREATE TABLE MovimentacoesEstoque (
-    id_movimentacao INT AUTO_INCREMENT PRIMARY KEY,
-    id_produto INT NOT NULL,
-    id_usuario INT NOT NULL,
-    id_pedido INT NULL,
-    tipo ENUM('ENTRADA', 'SAIDA') NOT NULL,
-    quantidade INT NOT NULL,
-    motivo VARCHAR(255),
-    data_movimentacao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
-    CHECK (quantidade > 0),
-
-    FOREIGN KEY (id_produto)
-        REFERENCES Produtos(id_produto),
-
-    FOREIGN KEY (id_usuario)
-        REFERENCES Usuarios(id_usuario),
-
-    FOREIGN KEY (id_pedido)
-        REFERENCES PedidosCompra(id_pedido)
-);
-
 INSERT INTO Usuarios (nome, email, senha_hash, tipo) VALUES
-('Administrador', 'admin@papelaria.com', 'PBKDF2$210000$34qqIrojeEfvHx1bu5vhmA==$g30NvnBu4+L1/+KwjMc95CtKOFwe92epEXgaFn31TQk=', 'ADMIN'),
+('Administrador', 'admin@papelaria.com', 'hash_admin', 'ADMIN'),
 ('Guilherme Cosme', 'guilherme.cosme@papelaria.com', 'hash_guilherme_cosme', 'VENDEDOR'),
 ('Patricia Kaiane', 'patricia.kaiane@papelaria.com', 'hash_patricia_kaiane', 'ESTOQUISTA'),
 ('Guilherme Francisquini', 'guilherme.francisquini@papelaria.com', 'hash_guilherme_francisquini', 'VENDEDOR');
@@ -155,6 +147,7 @@ INSERT INTO Clientes (nome, cpf, telefone, email, endereco) VALUES
 ('Juliana Lima', '55566677788', '11666666666', 'juliana@email.com', 'Rua das Palmeiras, 80'),
 ('Fernanda Alves', '44433322211', '11555555555', 'fernanda@email.com', 'Rua Primavera, 120');
 
+
 INSERT INTO Categorias (nome, descricao) VALUES
 ('Material Escolar', 'Cadernos, lapis, canetas e borrachas'),
 ('Informatica', 'Acessorios e equipamentos de informatica'),
@@ -162,11 +155,13 @@ INSERT INTO Categorias (nome, descricao) VALUES
 ('Livros', 'Livros e materiais didaticos'),
 ('Impressao', 'Impressoras e cartuchos');
 
+
 INSERT INTO Fornecedores (razao_social, nome_fantasia, cnpj, telefone, email, endereco) VALUES
 ('Distribuidora Escolar LTDA', 'Distribuidora Escolar', '12345678000199', '1133334444', 'contato@escolar.com', 'Rua Comercial, 100'),
 ('Tech Informatica LTDA', 'Tech Informatica', '98765432000188', '1144445555', 'vendas@tech.com', 'Avenida Tecnologia, 200'),
 ('Papel e Cia LTDA', 'Papel e Cia', '11222333000177', '1155556666', 'contato@papelcia.com', 'Rua do Comercio, 300'),
 ('Livros Brasil LTDA', 'Livros Brasil', '22333444000166', '1166667777', 'vendas@livros.com', 'Rua Literaria, 400');
+
 
 INSERT INTO Produtos (id_categoria, nome, descricao, codigo_barras, preco_venda) VALUES
 (1, 'Caderno 10 Materias', 'Caderno universitario', '100001', 25.90),
@@ -236,23 +231,9 @@ SELECT * FROM Categorias;
 SELECT * FROM Fornecedores;
 SELECT * FROM Produtos;
 SELECT * FROM Estoque;
+SELECT * FROM MovimentacoesEstoque;
+SELECT * FROM Promocoes;
 SELECT * FROM Vendas;
 SELECT * FROM ItensVenda;
 SELECT * FROM PedidosCompra;
 SELECT * FROM ItensPedidoCompra;
-SELECT * FROM Promocoes;
-
--- Alterações 
-
-ALTER TABLE MovimentacoesEstoque
-ADD COLUMN observacao VARCHAR(500) NULL,
-ADD COLUMN estoque_apos INT NOT NULL DEFAULT 0;
-
-ALTER TABLE Vendas
-ADD COLUMN quantidade_parcelas INT NOT NULL DEFAULT 1;
-
-
-ALTER TABLE Vendas
-    ADD COLUMN id_promocao INT NULL,
-    ADD CONSTRAINT fk_venda_promocao
-        FOREIGN KEY (id_promocao) REFERENCES Promocoes(id_promocao);
