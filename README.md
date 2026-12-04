@@ -110,7 +110,7 @@ O projeto usa Programação Orientada a Objetos e separa as responsabilidades em
 
 **Cadastros**
 - Clientes, produtos, categorias, fornecedores, usuários e promoções.
-- Edição e exclusão de cadastros pelo menu **Alterar**.
+- Edição e exclusão de dados cadastrados pelo menu **Alterar**.
 
 ---
 
