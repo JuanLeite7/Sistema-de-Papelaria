@@ -184,9 +184,7 @@ Os relacionamentos N:N entre vendas e produtos e entre pedidos de compra e produ
 O MER apresenta a estrutura conceitual do banco de dados, identificando as entidades, os atributos, os identificadores, os relacionamentos e as cardinalidades. A modelagem facilita a organização das informações e a criação do modelo físico.
 
 
-<img width="1593" height="1195" alt="MER" src="https://github.com/user-attachments/assets/1f2298a5-ccbf-4f47-a425-f403be522ed8" />
-
-![Modelo Entidade-Relacionamento](docs/imagens/mer.png)
+<img width="1593" height="1195" alt=" modelo MER" src="https://github.com/user-attachments/assets/1f2298a5-ccbf-4f47-a425-f403be522ed8" />
 
 *Figura 1 — Modelo Entidade-Relacionamento do PapelariaControl. Fonte: elaborado pelos integrantes do grupo (2026).*
 
@@ -194,7 +192,7 @@ O MER apresenta a estrutura conceitual do banco de dados, identificando as entid
 
 O DER apresenta a estrutura do banco de dados, demonstrando tabelas, campos, chaves primárias e estrangeiras e relacionamentos. O modelo físico complementa essa representação com os tipos de dados e restrições utilizados no MySQL.
 
-<img width="2642" height="1998" alt="Diagrama drawio_page-0001" src="https://github.com/user-attachments/assets/2c18c258-a526-4c2f-a9e4-b7e5b09826c6" />
+<img width="2642" height="1998" alt="Diagrama DER" src="https://github.com/user-attachments/assets/2c18c258-a526-4c2f-a9e4-b7e5b09826c6" />
 
 ---
 
@@ -285,7 +283,7 @@ Adicione as capturas reais do sistema em `docs/imagens/` e remova os comentário
 
 ### Login
 
-<!-- ![Login](docs/imagens/login.png) -->
+<img width="1602" height="892" alt="Form de Login" src="https://github.com/user-attachments/assets/c69cc90d-8a5f-4b41-9828-1145eefc31f8" />
 
 ### Dashboard / Menu principal
 
