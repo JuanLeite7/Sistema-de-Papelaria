@@ -245,7 +245,7 @@ Se o endereço mudou, utilize a URL exibida no botão Code do GitHub.
 ## 10. Criação do banco de dados
 
 1. Abra o MySQL Workbench e conecte-se ao seu servidor.
-2. Abra o arquivo `papelaria_db.sql` e execute o script inteiro, incluindo os comandos `ALTER TABLE` ao final, em um banco novo de teste.
+2. Abra o arquivo `papelaria_db.sql` e execute o script inteiro
 
 > ⚠️ Na primeira linha do script, o comando `CREATE DATABASE papelaria_db` está **sem ponto e vírgula** no final. Antes de executar, adicione o `;` (`CREATE DATABASE papelaria_db;`) e rode novamente.
 
