@@ -183,6 +183,9 @@ Os relacionamentos N:N entre vendas e produtos e entre pedidos de compra e produ
 
 O MER apresenta a estrutura conceitual do banco de dados, identificando as entidades, os atributos, os identificadores, os relacionamentos e as cardinalidades. A modelagem facilita a organização das informações e a criação do modelo físico.
 
+<img width="2642" height="1998" alt="Diagrama drawio_page-0001" src="https://github.com/user-attachments/assets/2c18c258-a526-4c2f-a9e4-b7e5b09826c6" />
+
+
 ![Modelo Entidade-Relacionamento](docs/imagens/mer.png)
 
 *Figura 1 — Modelo Entidade-Relacionamento do PapelariaControl. Fonte: elaborado pelos integrantes do grupo (2026).*
