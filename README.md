@@ -175,12 +175,10 @@ O script também insere dados de exemplo (clientes, categorias, fornecedores, pr
 
 Os relacionamentos N:N entre vendas e produtos e entre pedidos de compra e produtos são representados pelas tabelas associativas `ItensVenda` e `ItensPedidoCompra`, respectivamente. As chaves primárias (PK) identificam os registros e as chaves estrangeiras (FK) estabelecem os vínculos entre as tabelas. A identificação do cliente e da promoção em uma venda, assim como o pedido de origem de uma movimentação, são opcionais no SQL.
 
-> **Nota de modelagem:** Produtos–Estoque é 1:1 na regra de negócio solicitada. O SQL atual garante no máximo um registro de estoque por produto (`UNIQUE`), mas não obriga a existência desse registro para todo produto. O MER fornecido, portanto, mostra `0..1` nessa extremidade.
 
 ### 7.3. Modelo Entidade-Relacionamento (MER)
 
 O MER apresenta a estrutura conceitual do banco de dados, identificando as entidades, os atributos, os identificadores, os relacionamentos e as cardinalidades. A modelagem facilita a organização das informações e a criação do modelo físico.
-
 
 <img width="1593" height="1195" alt=" modelo MER" src="https://github.com/user-attachments/assets/1f2298a5-ccbf-4f47-a425-f403be522ed8" />
 
