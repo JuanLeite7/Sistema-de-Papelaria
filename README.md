@@ -183,8 +183,8 @@ Os relacionamentos N:N entre vendas e produtos e entre pedidos de compra e produ
 
 O MER apresenta a estrutura conceitual do banco de dados, identificando as entidades, os atributos, os identificadores, os relacionamentos e as cardinalidades. A modelagem facilita a organização das informações e a criação do modelo físico.
 
-<img width="2642" height="1998" alt="Diagrama drawio_page-0001" src="https://github.com/user-attachments/assets/2c18c258-a526-4c2f-a9e4-b7e5b09826c6" />
 
+<img width="1593" height="1195" alt="MER" src="https://github.com/user-attachments/assets/1f2298a5-ccbf-4f47-a425-f403be522ed8" />
 
 ![Modelo Entidade-Relacionamento](docs/imagens/mer.png)
 
@@ -194,10 +194,7 @@ O MER apresenta a estrutura conceitual do banco de dados, identificando as entid
 
 O DER apresenta a estrutura do banco de dados, demonstrando tabelas, campos, chaves primárias e estrangeiras e relacionamentos. O modelo físico complementa essa representação com os tipos de dados e restrições utilizados no MySQL.
 
-**Espaço reservado para o DER atualizado do grupo.**
-
-<!-- Após adicionar docs/imagens/der.png, remova o comentário abaixo para exibir a imagem. -->
-<!-- ![Diagrama Entidade-Relacionamento](docs/imagens/der.png) -->
+<img width="2642" height="1998" alt="Diagrama drawio_page-0001" src="https://github.com/user-attachments/assets/2c18c258-a526-4c2f-a9e4-b7e5b09826c6" />
 
 ---
 
