@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.IO;
@@ -27,14 +28,21 @@ public class FrmLogin : Form
 
     private bool senhaVisivel;
 
+    // Tamanho em que as coordenadas foram medidas sobre a imagem
+    private static readonly Size TamanhoRef = new(1600, 860);
+
+    // Guarda a área e o tamanho de fonte originais de cada controle
+    private readonly Dictionary<Control, (Rectangle Area, float Fonte)> layout = new();
+
     public FrmLogin()
     {
         Text = "Casa Bella Papelaria - Acesso ao Sistema";
-        ClientSize = new Size(1600, 860);
-        MinimumSize = new Size(1180, 700);
+        AutoScaleMode = AutoScaleMode.None;      // evita o Windows bagunçar a escala
+        ClientSize = new Size(1280, 688);        // mesma proporção de 1600x860
+        MinimumSize = new Size(960, 540);
         StartPosition = FormStartPosition.CenterScreen;
-        FormBorderStyle = FormBorderStyle.FixedSingle;
-        MaximizeBox = false;
+        FormBorderStyle = FormBorderStyle.Sizable;
+        MaximizeBox = false;                     // mantém a proporção sempre correta
         BackColor = Color.White;
         Font = new Font("Segoe UI", 10F);
         DoubleBuffered = true;
@@ -44,12 +52,69 @@ public class FrmLogin : Form
         CriarControlesDeLogin();
         CarregarUsuarioSalvo();
 
+        Resize += (_, _) => AplicarLayout();
+        AplicarLayout();
+
         Shown += (_, _) =>
         {
             txtUsuario.Focus();
             txtUsuario.SelectionStart = txtUsuario.TextLength;
         };
     }
+
+    // =========================================================
+    // LAYOUT PROPORCIONAL
+    // =========================================================
+
+    // Registra o controle com as coordenadas medidas em 1600x860
+    private void Reg(Control c, int x, int y, int w, int h)
+        => layout[c] = (new Rectangle(x, y, w, h), c.Font.Size);
+
+    private void AplicarLayout()
+    {
+        if (ClientSize.Width == 0 || ClientSize.Height == 0)
+            return;
+
+        float fx = (float)ClientSize.Width / TamanhoRef.Width;
+        float fy = (float)ClientSize.Height / TamanhoRef.Height;
+        float fFonte = Math.Min(fx, fy);
+
+        foreach (var (c, info) in layout)
+        {
+            c.SetBounds(
+                (int)(info.Area.X * fx),
+                (int)(info.Area.Y * fy),
+                (int)(info.Area.Width * fx),
+                (int)(info.Area.Height * fy));
+
+            float novo = info.Fonte * fFonte;
+
+            if (Math.Abs(c.Font.Size - novo) > 0.1f)
+            {
+                var antiga = c.Font;
+                c.Font = new Font(antiga.FontFamily, novo, antiga.Style);
+                antiga.Dispose();
+            }
+        }
+    }
+
+    // Mantém a proporção 1600:860 ao redimensionar a janela
+    protected override void OnResize(EventArgs e)
+    {
+        base.OnResize(e);
+
+        if (WindowState == FormWindowState.Normal && ClientSize.Width > 0)
+        {
+            int alturaIdeal = ClientSize.Width * TamanhoRef.Height / TamanhoRef.Width;
+
+            if (ClientSize.Height != alturaIdeal)
+                ClientSize = new Size(ClientSize.Width, alturaIdeal);
+        }
+    }
+
+    // =========================================================
+    // FUNDO E CONTROLES
+    // =========================================================
 
     // A imagem contém a identidade visual e o cenário da papelaria.
     // Os campos e botões abaixo são controles reais e continuam funcionais.
@@ -78,9 +143,7 @@ public class FrmLogin : Form
 
     private void CriarControlesDeLogin()
     {
-        // Campo Usuário: posicionado sobre a caixa desenhada na imagem.
-        txtUsuario.Location = new Point(974, 337);
-        txtUsuario.Size = new Size(420, 36);
+        // Campo Usuário
         txtUsuario.Font = new Font("Segoe UI", 13F);
         txtUsuario.BorderStyle = BorderStyle.None;
         txtUsuario.BackColor = Color.White;
@@ -89,9 +152,7 @@ public class FrmLogin : Form
         txtUsuario.TabIndex = 0;
         Controls.Add(txtUsuario);
 
-        // Campo Senha.
-        txtSenha.Location = new Point(975, 436);
-        txtSenha.Size = new Size(365, 36);
+        // Campo Senha
         txtSenha.Font = new Font("Segoe UI", 13F);
         txtSenha.BorderStyle = BorderStyle.None;
         txtSenha.BackColor = Color.White;
@@ -101,37 +162,40 @@ public class FrmLogin : Form
         txtSenha.TabIndex = 1;
         Controls.Add(txtSenha);
 
-        // Botão real para mostrar ou ocultar a senha.
-        btnVisualizarSenha.Text = "◉";
-        btnVisualizarSenha.Location = new Point(1342, 429);
-        btnVisualizarSenha.Size = new Size(48, 43);
-        btnVisualizarSenha.Font = new Font("Segoe UI", 17F);
-        btnVisualizarSenha.ForeColor = Color.FromArgb(8, 35, 72);
-        btnVisualizarSenha.BackColor = Color.White;
+        // Botão para mostrar ou ocultar a senha
+        // Invisível: o ícone do olho já está desenhado na imagem de fundo
+        btnVisualizarSenha.Text = "";
+        btnVisualizarSenha.UseVisualStyleBackColor = false;
+        btnVisualizarSenha.BackColor = Color.Transparent;
         btnVisualizarSenha.FlatStyle = FlatStyle.Flat;
         btnVisualizarSenha.FlatAppearance.BorderSize = 0;
-        btnVisualizarSenha.FlatAppearance.MouseOverBackColor = Color.White;
-        btnVisualizarSenha.FlatAppearance.MouseDownBackColor = Color.White;
+        btnVisualizarSenha.FlatAppearance.MouseOverBackColor = Color.Transparent;
+        btnVisualizarSenha.FlatAppearance.MouseDownBackColor = Color.Transparent;
         btnVisualizarSenha.Cursor = Cursors.Hand;
         btnVisualizarSenha.TabStop = false;
         btnVisualizarSenha.Click += BtnVisualizarSenha_Click;
         Controls.Add(btnVisualizarSenha);
 
-        // Checkbox real para lembrar somente o nome do usuário.
-        chkLembrar.Text = "Lembrar meu usuário";
-        chkLembrar.Location = new Point(902, 497);
-        chkLembrar.Size = new Size(250, 32);
+        // Checkbox para lembrar somente o nome do usuário
+        // Invisível: a caixa e o texto já estão desenhados na imagem;
+        // o controle real só captura o clique e mostra o "check"
+        chkLembrar.Text = "";
         chkLembrar.Font = new Font("Segoe UI", 12F);
-        chkLembrar.ForeColor = Color.Black;
-        chkLembrar.BackColor = Color.White;
+        chkLembrar.Appearance = Appearance.Button;   // esconde o quadradinho padrão do Windows
+        chkLembrar.FlatStyle = FlatStyle.Flat;
+        chkLembrar.UseVisualStyleBackColor = false;
+        chkLembrar.BackColor = Color.Transparent;
+        chkLembrar.FlatAppearance.BorderSize = 0;
+        chkLembrar.FlatAppearance.MouseOverBackColor = Color.Transparent;
+        chkLembrar.FlatAppearance.MouseDownBackColor = Color.Transparent;
+        chkLembrar.FlatAppearance.CheckedBackColor = Color.Transparent;
+        chkLembrar.Paint += DesenharCheck;
         chkLembrar.AutoSize = false;
         chkLembrar.TabIndex = 2;
         Controls.Add(chkLembrar);
 
-        // Botão real sobre o botão ilustrado na imagem.
+        // Botão Entrar
         btnEntrar.Text = "➜    Entrar";
-        btnEntrar.Location = new Point(894, 556);
-        btnEntrar.Size = new Size(516, 62);
         btnEntrar.Font = new Font("Segoe UI", 19F, FontStyle.Bold);
         btnEntrar.ForeColor = Color.White;
         btnEntrar.BackColor = Color.FromArgb(8, 58, 113);
@@ -145,11 +209,43 @@ public class FrmLogin : Form
         btnEntrar.TabIndex = 3;
         btnEntrar.Click += BtnEntrar_Click;
 
-        // Cantos arredondados do botão, semelhantes aos da referência.
-        AplicarCantosArredondados(btnEntrar, 18);
-        btnEntrar.Resize += (_, _) => AplicarCantosArredondados(btnEntrar, 18);
+        // Cantos arredondados (recalculados sempre que o botão muda de tamanho)
+        btnEntrar.Resize += (_, _) =>
+            AplicarCantosArredondados(btnEntrar, Math.Max(8, btnEntrar.Height / 3));
 
         Controls.Add(btnEntrar);
+
+        // Posições medidas sobre a imagem em 1600x860
+        Reg(txtUsuario, 974, 337, 420, 36);
+        Reg(txtSenha, 975, 436, 365, 36);
+        Reg(btnVisualizarSenha, 1342, 429, 48, 43);
+        Reg(chkLembrar, 905, 486, 250, 32);
+        Reg(btnEntrar, 894, 553, 516, 65);
+    }
+
+    // Desenha só o "✓" em cima da caixinha que já existe na imagem
+    private void DesenharCheck(object? sender, PaintEventArgs e)
+    {
+        if (!chkLembrar.Checked)
+            return;
+
+        float h = chkLembrar.Height;
+
+        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+
+        using var pen = new Pen(Color.FromArgb(8, 58, 113), Math.Max(2f, h / 11f))
+        {
+            StartCap = LineCap.Round,
+            EndCap = LineCap.Round,
+            LineJoin = LineJoin.Round
+        };
+
+        e.Graphics.DrawLines(pen, new[]
+        {
+            new PointF(h * 0.20f, h * 0.52f),
+            new PointF(h * 0.38f, h * 0.70f),
+            new PointF(h * 0.76f, h * 0.30f)
+        });
     }
 
     private static void AplicarCantosArredondados(Control controle, int raio)
@@ -175,7 +271,6 @@ public class FrmLogin : Form
     {
         senhaVisivel = !senhaVisivel;
         txtSenha.UseSystemPasswordChar = !senhaVisivel;
-        btnVisualizarSenha.Text = senhaVisivel ? "◎" : "◉";
         txtSenha.Focus();
         txtSenha.SelectionStart = txtSenha.TextLength;
     }
@@ -221,7 +316,7 @@ public class FrmLogin : Form
     }
 
     // =========================================================
-    // AUTENTICAÇÃO ORIGINAL - MYSQL E SESSÃO PRESERVADOS
+    // AUTENTICAÇÃO - MYSQL E SESSÃO PRESERVADOS
     // =========================================================
 
     private void BtnEntrar_Click(object? sender, EventArgs e)
