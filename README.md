@@ -274,12 +274,9 @@ Os pacotes NuGet (MySqlConnector e MySql.Data) são restaurados automaticamente.
 O login é feito com **e-mail** e senha. O script cria um usuário administrador:
 
 | Perfil | E-mail | senha 
-|---|---|
-| Administrador | `admin@papelaria.com` | 123456
+| Administrador |`admin@papelaria.com`| 123456
 
 ## 12. Capturas de tela
-
-Adicione as capturas reais do sistema em `docs/imagens/` e remova os comentários correspondentes após incluir cada arquivo.
 
 ### Login
 
@@ -287,35 +284,31 @@ Adicione as capturas reais do sistema em `docs/imagens/` e remova os comentário
 
 ### Dashboard / Menu principal
 
-<!-- ![Dashboard / Menu principal](docs/imagens/dashboard.png) -->
+<img width="1920" height="1039" alt="image" src="https://github.com/user-attachments/assets/37daec32-21ce-4ab5-b513-e686907f5089" />
 
 ### Cadastro de clientes
 
-<!-- ![Cadastro de clientes](docs/imagens/clientes.png) -->
+<img width="901" height="693" alt="image" src="https://github.com/user-attachments/assets/0cca1b9d-3a6a-4c7c-8dfa-0b857ec4ba7e" />
 
 ### Cadastro de produtos
 
-<!-- ![Cadastro de produtos](docs/imagens/produtos.png) -->
+<img width="900" height="771" alt="image" src="https://github.com/user-attachments/assets/5691220d-edd5-4cb6-b9bd-0bcc8b1788a4" />
 
 ### Controle de estoque
 
-<!-- ![Controle de estoque](docs/imagens/estoque.png) -->
+<img width="904" height="648" alt="image" src="https://github.com/user-attachments/assets/a891d3e9-a7ae-49c5-85f1-193d3500b8fc" />
 
 ### Nova venda
 
-<!-- ![Nova venda](docs/imagens/vendas.png) -->
+<img width="1002" height="747" alt="image" src="https://github.com/user-attachments/assets/60ee8e64-8bd6-4135-92df-2369223f49d2" />
 
 ### Pedidos de compra
 
-<!-- ![Pedidos de compra](docs/imagens/compras.png) -->
-
-### Promoções
-
-<!-- ![Promoções](docs/imagens/promocoes.png) -->
+<img width="952" height="850" alt="image" src="https://github.com/user-attachments/assets/c6af7510-3c63-42bd-bed6-ba2ba0c39ae8" />
 
 ### Relatório de vendas
 
-<!-- ![Relatório de vendas](docs/imagens/relatorios.png) -->
+<img width="1001" height="744" alt="image" src="https://github.com/user-attachments/assets/87896b42-8767-4e54-8020-9ad4eee9720f" />
 
 ---
 
