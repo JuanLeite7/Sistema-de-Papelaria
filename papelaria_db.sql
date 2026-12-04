@@ -137,7 +137,7 @@ CREATE TABLE ItensPedidoCompra (
 );
 
 INSERT INTO Usuarios (nome, email, senha_hash, tipo) VALUES
-('Administrador', 'admin@papelaria.com', 'hash_admin', 'ADMIN'),
+('Administrador', 'admin@papelaria.com', 'PBKDF2$210000$34qqIrojeEfvHx1bu5vhmA==$g30NvnBu4+L1/+KwjMc95CtKOFwe92epEXgaFn31TQk=', 'ADMIN'),
 ('Guilherme Cosme', 'guilherme.cosme@papelaria.com', 'hash_guilherme_cosme', 'VENDEDOR'),
 ('Patricia Kaiane', 'patricia.kaiane@papelaria.com', 'hash_patricia_kaiane', 'ESTOQUISTA'),
 ('Guilherme Francisquini', 'guilherme.francisquini@papelaria.com', 'hash_guilherme_francisquini', 'VENDEDOR');
@@ -166,15 +166,15 @@ INSERT INTO Fornecedores (razao_social, nome_fantasia, cnpj, telefone, email, en
 
 
 INSERT INTO Produtos (id_categoria, nome, descricao, codigo_barras, preco_venda) VALUES
-(1, 'Caderno 10 Materias', 'Caderno universitario', '100001', 25.90),
+(1, 'Caderno 10 Matérias', 'Caderno universitário', '100001', 25.90),
 (1, 'Caneta Azul', 'Caneta esferografica azul', '100002', 2.50),
 (1, 'Lapis HB', 'Lapis preto HB', '100003', 1.50),
-(1, 'Borracha Branca', 'Borracha escolar', '100004', 2.00),
+(1, 'Borracha Branca', 'Uma unidade de borracha escolar', '100004', 2.00),
 (2, 'Mouse USB', 'Mouse optico USB', '100005', 35.00),
 (2, 'Teclado USB', 'Teclado para computador', '100006', 65.90),
 (3, 'Grampeador', 'Grampeador de mesa', '100007', 18.90),
-(3, 'Papel A4', 'Resma com 500 folhas', '100008', 29.90),
-(4, 'Livro de Matematica', 'Livro didatico', '100009', 45.00),
+(3, 'Resma de Papel A4', 'Resma com 500 folhas tamanho A4', '100008', 29.90),
+(4, 'Livro de Matemática', 'Livro didatico', '100009', 45.00),
 (5, 'Cartucho Preto', 'Cartucho de tinta preta', '100010', 79.90),
 (5, 'Impressora Multifuncional', 'Impressora multifuncional', '100011', 699.90),
 (1, 'Estojo Escolar', 'Estojo para lapis e canetas', '100012', 19.90);
