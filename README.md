@@ -272,6 +272,8 @@ Os pacotes NuGet (MySqlConnector e MySql.Data) são restaurados automaticamente.
 O login é feito com **e-mail** e senha. O script cria um usuário administrador:
 
 | Perfil | E-mail | senha 
+
+
 | Administrador |`admin@papelaria.com`| 123456
 
 ## 12. Capturas de tela
