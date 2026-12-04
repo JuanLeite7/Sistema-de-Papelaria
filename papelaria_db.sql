@@ -140,7 +140,7 @@ INSERT INTO Usuarios (nome, email, senha_hash, tipo) VALUES
 ('Administrador', 'admin@papelaria.com', 'PBKDF2$210000$W8kkQSj0yeocwd08a2OJ2w==$eLzpdoNwpKbZ3vI6uzo6dtcnrglS6EJ0PQAO6qJ5EZI=', 'ADMIN'),
 ('Guilherme Cosme', 'guilherme.cosme@papelaria.com', 'PBKDF2$210000$34qqIrojeEfvHx1bu5vhmA==$g30NvnBu4+L1/+KwjMc95CtKOFwe92epEXgaFn31TQk=', 'VENDEDOR'),
 ('Patricia Kaiane', 'patricia.kaiane@papelaria.com', '$18iLi3UpMc9ycuWbuRqHptDvL7DCk1AI0PpOtrSLZ48=', 'ESTOQUISTA'),
-('Guilherme Francisquini', 'guilherme.francisquini@papelaria.com', 'hash_guilherme_francisquini', 'VENDEDOR');
+('Guilherme Francisquini', 'guilherme.francisquini@papelaria.com', 'PBKDF2$210000$GL/hbmIBDRhgLwtkamK4KA==$j3yAuoLh+wvPol6zpU+zIXshFMmMc6lcskBnmK8A4OE=', 'VENDEDOR');
 
 INSERT INTO Clientes (nome, cpf, telefone, email, endereco) VALUES
 ('Joao Silva', '12345678901', '11999999999', 'joao@email.com', 'Rua das Flores, 100'),
