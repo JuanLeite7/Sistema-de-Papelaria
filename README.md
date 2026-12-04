@@ -177,8 +177,6 @@ Os relacionamentos N:N entre vendas e produtos e entre pedidos de compra e produ
 
 > **Nota de modelagem:** Produtos–Estoque é 1:1 na regra de negócio solicitada. O SQL atual garante no máximo um registro de estoque por produto (`UNIQUE`), mas não obriga a existência desse registro para todo produto. O MER fornecido, portanto, mostra `0..1` nessa extremidade.
 
-![Tabela de relacionamentos](docs/imagens/relacionamentos.png)
-
 ### 7.3. Modelo Entidade-Relacionamento (MER)
 
 O MER apresenta a estrutura conceitual do banco de dados, identificando as entidades, os atributos, os identificadores, os relacionamentos e as cardinalidades. A modelagem facilita a organização das informações e a criação do modelo físico.
